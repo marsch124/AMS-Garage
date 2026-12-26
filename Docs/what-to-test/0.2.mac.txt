@@ -1,0 +1,9 @@
+AMS Garage 0.2 — five new things (Mac).
+
+1. Workshops: on the first window click "Workshops"; a workshop's phone number and note are typed fastest here.
+2. Vehicle card: open a vehicle and fill in its card.
+3. In a visit add an invoice with "File" (a PDF reads best): the card "Read from the paper" shows what it found.
+4. To mention at the next visit: a short list on each vehicle's page.
+5. Settings, "Send a copy to read", for someone who shall see the garage on their iPhone.
+
+Not checked by me: a real invoice PDF, and the copy opened on a second device.

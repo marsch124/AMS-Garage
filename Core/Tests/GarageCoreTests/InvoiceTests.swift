@@ -1,0 +1,73 @@
+import XCTest
+@testable import GarageCore
+
+final class InvoiceTests: XCTestCase {
+    func testASwedishInvoiceGivesDayAmountAndWorkshop() {
+        let lines = ["North Garage AB", "Faktura 2051", "Fakturadatum 2027-03-14", "Förfallodatum 2027-04-13",
+                     "Arbete 2 400,00", "Delar 360,00", "Summa exkl. moms 2 760,00", "Moms 25 % 690,00", "Att betala 3 450,00 kr"]
+        let found = Invoice.read(lines, known: ["North Garage"], today: "2027-03-20")
+        XCTAssertEqual(found, Invoice.Found(day: "2027-03-14", cost: 3450, workshop: "North Garage"))
+    }
+
+    func testTheAmountOnTheNextLineAndADayInWords() {
+        let lines = ["Camper Centre", "Invoice", "14 March 2027", "Total", "1.249,50", "Thank you"]
+        let found = Invoice.read(lines, today: "2027-06-01")
+        XCTAssertEqual(found, Invoice.Found(day: "2027-03-14", cost: 1249.5, workshop: "Camper Centre"))
+    }
+
+    func testALineWithTwoDaysAndAPayLineWithOtherNumbers() {
+        let lines = ["Göteborgs Bil AB", "Fakturadatum 2026-12-20  Förfallodatum 2027-01-19", "Totalt 3\u{202F}450,00 varav moms 690,00",
+                     "Att betala 3\u{202F}450,00  Bankgiro 123-4567  14:32"]
+        let found = Invoice.read(lines, today: "2026-12-26")
+        XCTAssertEqual(found, Invoice.Found(day: "2026-12-20", cost: 3450, workshop: "Göteborgs Bil AB"))
+    }
+
+    func testACopyToReadCarriesOnlyWhatIsThereAndAnUnusedFileStaysFormatOne() throws {
+        var d = GarageData.sample(now: Date(timeIntervalSince1970: 1_800_000_000))
+        d = Garage.removingVehicle("vehicle-van", from: d)
+        let copy = d.forReading
+        XCTAssertEqual(copy.vehicles.count, 1)
+        XCTAssertTrue(copy.visits.allSatisfy { $0.vehicleID == "vehicle-car" && $0.papers.isEmpty })
+        XCTAssertEqual(GarageData(vehicles: [Vehicle(name: "Estate")]).neededFormat, 1)
+        XCTAssertEqual(d.neededFormat, 2)
+        let bytes = try JSONEncoder.app.encode(GarageData(vehicles: [Vehicle(name: "Estate")]))
+        XCTAssertEqual(try JSONDecoder.app.decode(GarageData.self, from: bytes).format, 1)
+    }
+
+    func testOddLinesStillReadRight() {
+        let lines = ["Fakturanummer 12345", "North Garage", "Leveransdatum 2026-12-18 Fakturadatum 2026-12-20", "Att betala 3 450 kr varav moms 690,00"]
+        XCTAssertEqual(Invoice.read(lines, today: "2026-12-26"), Invoice.Found(day: "2026-12-20", cost: 3450, workshop: "North Garage"))
+        XCTAssertEqual(Invoice.read(["Att betala 249:50  14:32"], today: "2026-12-26").cost, 249.5)
+    }
+
+    func testNothingReadableGivesNothing() {
+        XCTAssertTrue(Invoice.read(["12", "??"], today: "2027-06-01").isEmpty)
+        // A day ahead of today is never taken, and a sum before tax is not what was paid.
+        let found = Invoice.read(["Datum 2027-09-01", "Summa exkl. moms 800,00"], today: "2027-06-01")
+        XCTAssertNil(found.day)
+        XCTAssertEqual(found.cost, 800)
+    }
+
+    func testWorkshopsByNameAndARenameTakesItsVisitsAlong() {
+        var d = GarageData.sample(now: Date(timeIntervalSince1970: 1_800_000_000))
+        let rows = Garage.workshopRows(d)
+        XCTAssertEqual(rows.map(\.name), ["Camper Centre", "North Garage", "Tyre Corner"])
+        XCTAssertEqual(rows.map(\.visits), [3, 3, 1])
+        XCTAssertNil(rows[2].workshop)
+        XCTAssertEqual(rows[1].workshop?.dial, "010555 0142".filter { $0.isNumber })
+        d = Garage.renamingWorkshop(from: "north garage", to: "North Garage & Sons", in: d)
+        XCTAssertEqual(d.visits.filter { $0.workshop == "North Garage & Sons" }.count, 3)
+    }
+
+    func testAnOlderFileReadsAndTheNewPartsSurviveTheFile() throws {
+        let old = #"{"format":1,"vehicles":[{"id":"v1","name":"Estate"}],"items":[],"visits":[],"tyreSets":[]}"#
+        let read = try JSONDecoder.app.decode(GarageData.self, from: Data(old.utf8))
+        XCTAssertEqual(read.liveVehicles.first?.facts, [])
+        XCTAssertTrue(read.workshops.isEmpty && read.mentions.isEmpty)
+        let d = GarageData.sample(now: Date(timeIntervalSince1970: 1_800_000_000))
+        let back = try JSONDecoder.app.decode(GarageData.self, from: JSONEncoder.app.encode(d))
+        XCTAssertEqual(back.workshops.count, 2); XCTAssertEqual(back.mentions(of: "vehicle-car").count, 2)
+        XCTAssertEqual(back.vehicle("vehicle-car")?.liveFacts.count, 5)
+        XCTAssertEqual(Garage.removingVehicle("vehicle-car", from: back).mentions(of: "vehicle-car").count, 0)
+    }
+}

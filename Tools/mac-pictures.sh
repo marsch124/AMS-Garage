@@ -27,15 +27,17 @@ shot() {
   [ $i -gt 0 ] || echo "no window: $n"
   kill "$PID" 2>/dev/null || true; sleep 1
 }
-shot 41-home -look:light
-shot 42-vehicle -look:light -open:vehicle
-shot 43-van -look:dark -open:van
-shot 44-costs -look:light -open:costs
-shot 45-tyres -look:dark -open:tyres
-shot 46-settings -look:dark -open:settings
-shot 47-done -look:light -open:vehicle -sheet:done
-shot 48-item -look:dark -open:vehicle -sheet:item
-shot 49-newvehicle -look:light -sheet:newvehicle
-shot 50-tyre -look:light -open:tyres -sheet:tyre
+shot 61-home -look:light
+shot 62-vehicle -look:light -open:vehicle
+shot 63-vehicle-night -look:dark -open:vehicle
+shot 64-workshops -look:light -open:workshops
+shot 65-workshop -look:dark -open:workshops -sheet:workshop
+shot 66-card -look:light -open:vehicle -sheet:card
+shot 67-visit-read -look:light -open:vehicle -sheet:visit -foundInvoice
+shot 68-mention -look:dark -open:vehicle -sheet:mention
+shot 69-settings -look:light -open:settings
+shot 70-reader-home -look:light -reader
+shot 71-reader-vehicle -look:dark -reader -open:vehicle
+shot 72-reader-settings -look:light -reader -open:settings
 kill $CAF 2>/dev/null || true
 ls "$OUT" | wc -l

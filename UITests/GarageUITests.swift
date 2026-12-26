@@ -13,6 +13,48 @@ final class GarageUITests: XCTestCase {
     }
     private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
+    /// 0.2: a read invoice is filled in only on a tap, a ticked mention leaves the list, the card and the workshops show.
+    func testReadInvoiceMentionsCardAndWorkshops() {
+        let app = launch(["-open", "vehicle", "-sheet", "visit", "-foundInvoice"])
+        XCTAssertTrue(el(app, "visit-found-fill").waitForExistence(timeout: 20))
+        XCTAssertFalse((el(app, "visit-cost").value as? String ?? "").contains("450"), "nothing is filled in by itself")
+        el(app, "visit-found-fill").tap()
+        XCTAssertTrue((el(app, "visit-cost").value as? String ?? "").contains("450"), "Fill in took the cost over")
+        XCTAssertFalse(el(app, "visit-found-fill").exists)
+        el(app, "visit-mention-mention-1").tap()
+        el(app, "visit-save").tap()
+        XCTAssertTrue(el(app, "mention-row-mention-2").waitForExistence(timeout: 5))
+        XCTAssertFalse(el(app, "mention-row-mention-1").exists, "what was mentioned left the list")
+        XCTAssertTrue(el(app, "card-line-Tyre size").exists)
+        app.terminate()
+
+        let shops = launch(["-open", "workshops"])
+        XCTAssertTrue(el(shops, "workshop-row-North Garage").waitForExistence(timeout: 20))
+        XCTAssertTrue(el(shops, "workshop-call-North Garage").exists)
+        XCTAssertTrue(el(shops, "workshop-row-Tyre Corner").exists, "a name that only stands in a visit is listed too")
+        XCTAssertFalse(el(shops, "workshop-call-Tyre Corner").exists)
+    }
+
+    /// 0.2: a copy to read shows everything and offers nothing that changes it.
+    func testACopyToReadOffersNothingToChange() {
+        let app = launch(["-reader", "-open", "vehicle"])
+        XCTAssertTrue(el(app, "vehicle-screen").waitForExistence(timeout: 20))
+        XCTAssertTrue(el(app, "due-row-service").exists)
+        XCTAssertFalse(el(app, "due-done-service").exists)
+        XCTAssertFalse(el(app, "vehicle-add-visit").exists)
+        XCTAssertFalse(el(app, "vehicle-edit").exists)
+        XCTAssertFalse(el(app, "vehicle-add-mention").exists)
+        XCTAssertTrue(el(app, "card-line-Tyre size").exists)
+        el(app, "due-row-service").tap()
+        XCTAssertFalse(el(app, "item-sheet").waitForExistence(timeout: 2), "a row opens no form")
+        app.terminate()
+        let home = launch(["-reader"])
+        XCTAssertTrue(el(home, "home-reading").waitForExistence(timeout: 20))
+        XCTAssertFalse(el(home, "home-add-visit").exists)
+        XCTAssertFalse(el(home, "home-add-vehicle").exists)
+        XCTAssertTrue(el(home, "home-workshops").exists)
+    }
+
     /// The main path: the first screen's boxes, a vehicle, "Done" on a due item, and the visit it writes.
     func testDoneWritesTheVisitAndSetsTheNextDate() {
         let app = launch()

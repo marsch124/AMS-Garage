@@ -36,6 +36,7 @@ enum Theme {
     static let papers = pair(Guide.Hex.papers, "818CF8")
     static let reminders = pair(Guide.Hex.reminders, "DB55BA")
     static let storage = pair(Guide.Hex.storage, "8493A8")
+    static let workshops = pair(Guide.Hex.workshops, "38BDF8")
     /// Late, and alarms.
     static let warn = pair(Guide.Hex.alarm, "FF5A4E")
 

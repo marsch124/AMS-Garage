@@ -1,4 +1,6 @@
 import SwiftUI
+import UniformTypeIdentifiers
+import CoreTransferable
 import GarageCore
 
 /// One row that opens a page.
@@ -34,9 +36,25 @@ struct SettingsScreen: View {
     @EnvironmentObject private var nav: Nav
     @EnvironmentObject private var reminding: Reminding
     @Environment(\.colorScheme) private var scheme
+    @State private var putAway = false
 
     var body: some View {
         Page {
+          if let sent = store.reading {
+            Card(wash: Theme.storage) {
+                HStack(spacing: 8) {
+                    IconBadge(symbol: "eye.fill", colour: Theme.storage, size: 34)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("A copy to read").font(.body.weight(.semibold))
+                        Text("As it was on \(sent.formatted(date: .abbreviated, time: .shortened)). A newer copy takes its place when you open it.")
+                            .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .accessibilityIdentifier("settings-reading")
+            Button { putAway = true } label: { Text("Put this copy away") }
+                .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("settings-stop-reading")
+          } else {
             PartHeading(text: "Reminders on this \(Device.word)", colour: Theme.reminders).padding(.leading, 4)
             Card {
                 VStack(alignment: .leading, spacing: Theme.gap) {
@@ -94,6 +112,27 @@ struct SettingsScreen: View {
             NavRow(symbol: "lifepreserver.fill", colour: Theme.storage, title: "Safety copies (\(store.safetyCopies.count))",
                    sub: "One a day; put one back when something went wrong", id: "settings-copies") { nav.open(.copies) }
 
+            PartHeading(text: "For someone else", colour: Theme.storage).padding(.top, 4).padding(.leading, 4)
+            Card {
+                VStack(alignment: .leading, spacing: Theme.gap) {
+                    HStack(spacing: 8) {
+                        IconBadge(symbol: "eye.fill", colour: Theme.storage, size: 34)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("A copy to read").font(.body.weight(.semibold))
+                            Text("For someone who shall see the garage but not change it. They open the file with Garage on their iPhone. Papers are not in it. Send it again after changes.")
+                                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    ShareLink(item: CopyToRead(data: store.data), preview: SharePreview("Garage copy to read")) {
+                        Label("Send a copy to read", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(TintButtonStyle(colour: Theme.storage))
+                    .disabled(store.data.liveVehicles.isEmpty)
+                    .accessibilityIdentifier("settings-send-copy")
+                }
+            }
+          }
+
             PartHeading(text: "About", colour: Theme.storage).padding(.top, 4).padding(.leading, 4)
             NavRow(symbol: "book.fill", colour: Theme.storage, title: "How it works", sub: "The app in a minute, and Signs in this app", id: "settings-guide") { nav.open(.guide) }
             NavRow(symbol: "sparkles", colour: Theme.storage, title: "What's new", sub: "Every version, newest first", id: "settings-whatsnew") { nav.open(.whatsNew) }
@@ -104,7 +143,28 @@ struct SettingsScreen: View {
         .navigationTitle("Settings")
         .inlineTitle()
         .screenID("settings-screen")
+        .confirmationDialog("Put this copy away?", isPresented: $putAway, titleVisibility: .visible) {
+            Button("Put away") { store.stopReading(); nav.home() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("The app is then empty on this \(Device.word). The copy shows again when you open its file.") }
     }
+}
+
+/// The file "Send a copy to read" hands to Messages, Mail or AirDrop: everything as it is now, without the papers.
+struct CopyToRead: Transferable {
+    let data: GarageData
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .garageCopy) { copy in
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Copy to read", isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let url = dir.appendingPathComponent("Garage \(Day.today).\(ReadingCopy.fileExtension)")
+            try JSONEncoder.app.encode(ReadingCopy(sent: .stamp, data: copy.data.forReading)).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
+        }
+    }
+}
+extension UTType {
+    static let garageCopy = UTType(exportedAs: "com.schabbauer.amsgarage.copy")
 }
 
 /// The safety copies: make one now, or put everything back as it was in one (after keeping a copy of now).

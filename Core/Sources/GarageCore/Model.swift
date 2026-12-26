@@ -148,23 +148,94 @@ public struct Vehicle: Record, Sendable {
     public var note: String
     /// The order on the first screen.
     public var order: Int
+    /// The vehicle card: tyre size, pressures, oil and whatever else he wants at hand. In his order.
+    public var facts: [Fact]
 
-    public init(id: String = newID("vehicle"), name: String = "", kind: VehicleKind = .car, colour: Int = 0, plate: String = "", note: String = "", order: Int = 0, now: Date = .stamp) {
-        self.id = id; meta = Meta(now: now); self.name = name; self.kind = kind.rawValue; self.colour = colour; self.plate = plate; self.note = note; self.order = order
+    public init(id: String = newID("vehicle"), name: String = "", kind: VehicleKind = .car, colour: Int = 0, plate: String = "", note: String = "", order: Int = 0, facts: [Fact] = [], now: Date = .stamp) {
+        self.id = id; meta = Meta(now: now); self.name = name; self.kind = kind.rawValue; self.colour = colour; self.plate = plate; self.note = note; self.order = order; self.facts = facts
     }
-    enum CodingKeys: String, CodingKey { case id, meta, name, kind, colour, plate, note, order }
+    enum CodingKeys: String, CodingKey { case id, meta, name, kind, colour, plate, note, order, facts }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         meta = try c.get(.meta, Meta(now: Date(timeIntervalSince1970: 0)))
         name = try c.get(.name, ""); kind = try c.get(.kind, VehicleKind.car.rawValue)
         colour = try c.get(.colour, 0); plate = try c.get(.plate, ""); note = try c.get(.note, ""); order = try c.get(.order, 0)
+        facts = try c.get(.facts, [])
     }
+    /// The card's lines that say something.
+    public var liveFacts: [Fact] { facts.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty } }
     public var knownKind: VehicleKind { VehicleKind(rawValue: kind) ?? .car }
     /// The colours a vehicle can have (day). Blue first, violet second. Never red, amber, green (they mean
     /// late, soon and cost) and never teal.
     public static let colours = ["2563EB", "7C3AED", "BF2E9C", "8B5E34", "4F46E5", "5B6B7F"]
     public var hex: String { Vehicle.colours[((colour % Vehicle.colours.count) + Vehicle.colours.count) % Vehicle.colours.count] }
+}
+
+/// One line of a vehicle card: what it is ("Tyre size") and what it says ("235/55 R18").
+public struct Fact: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var label: String
+    public var value: String
+    public init(id: String = newID("fact"), label: String, value: String = "") { self.id = id; self.label = label; self.value = value }
+    enum CodingKeys: String, CodingKey { case id, label, value }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = try c.get(.id, newID("fact")); label = try c.get(.label, ""); value = try c.get(.value, "")
+    }
+    /// The lines a card offers before he adds his own. A motorhome has a few more.
+    public static func usual(for kind: VehicleKind) -> [String] {
+        let all = ["Tyre size", "Tyre pressure front", "Tyre pressure rear", "Engine oil", "Wiper blades", "Bulbs", "Fuel", "First in traffic", "Chassis number"]
+        return kind == .motorhome ? all + ["Height", "Length", "Weight", "Gas bottles"] : all
+    }
+}
+
+// MARK: - A workshop
+
+/// A place that works on the vehicles: its name and its phone number.
+public struct Workshop: Record, Sendable {
+    public static let kindName = "Workshop"
+    public var id: String
+    public var meta: Meta
+    public var name: String
+    public var phone: String
+    public var note: String
+    public init(id: String = newID("workshop"), name: String, phone: String = "", note: String = "", now: Date = .stamp) {
+        self.id = id; meta = Meta(now: now); self.name = name; self.phone = phone; self.note = note
+    }
+    enum CodingKeys: String, CodingKey { case id, meta, name, phone, note }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        meta = try c.get(.meta, Meta(now: Date(timeIntervalSince1970: 0)))
+        name = try c.get(.name, ""); phone = try c.get(.phone, ""); note = try c.get(.note, "")
+    }
+    /// The number as a phone can dial it ("+46701234567"); nil when there is none.
+    public var dial: String? {
+        let kept = phone.filter { $0.isNumber || $0 == "+" }
+        return kept.filter(\.isNumber).count >= 3 ? kept : nil
+    }
+}
+
+// MARK: - Something to mention
+
+/// Something to say at the vehicle's next visit ("noise front left"). Gone once it was mentioned.
+public struct Mention: Record, Sendable {
+    public static let kindName = "Mention"
+    public var id: String
+    public var meta: Meta
+    public var vehicleID: String
+    public var text: String
+    public init(id: String = newID("mention"), vehicleID: String, text: String, now: Date = .stamp) {
+        self.id = id; meta = Meta(now: now); self.vehicleID = vehicleID; self.text = text
+    }
+    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, text }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        meta = try c.get(.meta, Meta(now: Date(timeIntervalSince1970: 0)))
+        vehicleID = try c.decode(String.self, forKey: .vehicleID); text = try c.get(.text, "")
+    }
 }
 
 // MARK: - Something that is due
@@ -346,24 +417,29 @@ public struct TyreSet: Record, Sendable {
 // MARK: - The whole file
 
 public struct GarageData: Codable, Equatable, Sendable {
-    public static let currentFormat = 1
+    /// 2 (0.2): workshops, things to mention, the vehicle card.
+    public static let currentFormat = 2
     public var format: Int
     public var vehicles: [Vehicle]
     public var items: [Item]
     public var visits: [Visit]
     public var tyreSets: [TyreSet]
+    public var workshops: [Workshop]
+    public var mentions: [Mention]
     /// Records this version could not read, kept exactly as they were in the file and written back untouched.
     public var unreadableVehicles: [JSONValue]
     public var unreadableItems: [JSONValue]
     public var unreadableVisits: [JSONValue]
     public var unreadableTyreSets: [JSONValue]
+    public var unreadableWorkshops: [JSONValue]
+    public var unreadableMentions: [JSONValue]
 
-    public init(vehicles: [Vehicle] = [], items: [Item] = [], visits: [Visit] = [], tyreSets: [TyreSet] = []) {
-        format = GarageData.currentFormat
-        self.vehicles = vehicles; self.items = items; self.visits = visits; self.tyreSets = tyreSets
-        unreadableVehicles = []; unreadableItems = []; unreadableVisits = []; unreadableTyreSets = []
+    public init(vehicles: [Vehicle] = [], items: [Item] = [], visits: [Visit] = [], tyreSets: [TyreSet] = [], workshops: [Workshop] = [], mentions: [Mention] = []) {
+        format = 1
+        self.vehicles = vehicles; self.items = items; self.visits = visits; self.tyreSets = tyreSets; self.workshops = workshops; self.mentions = mentions
+        unreadableVehicles = []; unreadableItems = []; unreadableVisits = []; unreadableTyreSets = []; unreadableWorkshops = []; unreadableMentions = []
     }
-    enum CodingKeys: String, CodingKey { case format, vehicles, items, visits, tyreSets }
+    enum CodingKeys: String, CodingKey { case format, vehicles, items, visits, tyreSets, workshops, mentions }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         format = try c.get(.format, 1)
@@ -375,10 +451,14 @@ public struct GarageData: Codable, Equatable, Sendable {
         items = b.items; unreadableItems = b.unreadable
         visits = v.items; unreadableVisits = v.unreadable
         tyreSets = t.items; unreadableTyreSets = t.unreadable
+        let w: (items: [Workshop], unreadable: [JSONValue]) = c.contains(.workshops) ? try c.lossy(.workshops) : ([], [])
+        let m: (items: [Mention], unreadable: [JSONValue]) = c.contains(.mentions) ? try c.lossy(.mentions) : ([], [])
+        workshops = w.items; unreadableWorkshops = w.unreadable
+        mentions = m.items; unreadableMentions = m.unreadable
     }
     public func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: CodingKeys.self)
-        try c.encode(max(format, GarageData.currentFormat), forKey: .format)
+        try c.encode(max(format, neededFormat), forKey: .format)
         var a = c.nestedUnkeyedContainer(forKey: .vehicles)
         for x in vehicles { try a.encode(x) }; for x in unreadableVehicles { try a.encode(x) }
         var b = c.nestedUnkeyedContainer(forKey: .items)
@@ -387,6 +467,27 @@ public struct GarageData: Codable, Equatable, Sendable {
         for x in visits { try v.encode(x) }; for x in unreadableVisits { try v.encode(x) }
         var t = c.nestedUnkeyedContainer(forKey: .tyreSets)
         for x in tyreSets { try t.encode(x) }; for x in unreadableTyreSets { try t.encode(x) }
+        var w = c.nestedUnkeyedContainer(forKey: .workshops)
+        for x in workshops { try w.encode(x) }; for x in unreadableWorkshops { try w.encode(x) }
+        var m = c.nestedUnkeyedContainer(forKey: .mentions)
+        for x in mentions { try m.encode(x) }; for x in unreadableMentions { try m.encode(x) }
+    }
+
+    /// The lowest format that can hold what is in here: 2 only once a workshop, something to mention or a vehicle
+    /// card exists. Until then the file stays one a device still on 0.1 may write.
+    public var neededFormat: Int {
+        let new = !workshops.isEmpty || !mentions.isEmpty || !unreadableWorkshops.isEmpty || !unreadableMentions.isEmpty || vehicles.contains { !$0.facts.isEmpty }
+        return new ? 2 : 1
+    }
+
+    /// What a copy to read carries: only what is there now. Nothing removed, nothing unreadable, no paper names.
+    public var forReading: GarageData {
+        var out = GarageData(vehicles: vehicles.filter { !$0.isRemoved }, items: items.filter { !$0.isRemoved },
+                             visits: visits.filter { !$0.isRemoved && vehicle($0.vehicleID) != nil }, tyreSets: tyreSets.filter { !$0.isRemoved },
+                             workshops: liveWorkshops, mentions: mentions.filter { !$0.isRemoved })
+        for i in out.visits.indices { out.visits[i].papers = [] }
+        out.format = max(format, neededFormat)
+        return out
     }
 
     /// A file written by a newer version of the app: this version shows it but never writes over it.
@@ -413,6 +514,25 @@ public struct GarageData: Codable, Equatable, Sendable {
         return tyreSets.filter { !$0.isRemoved && $0.vehicleID == vehicleID }
             .sorted { (order.firstIndex(of: $0.knownSeason) ?? 9, $0.meta.createdAt) < (order.firstIndex(of: $1.knownSeason) ?? 9, $1.meta.createdAt) }
     }
+    /// By name. Two devices that typed the same new name at the same moment made two records: one shows, the one
+    /// with a phone number or note first, else the older.
+    public var liveWorkshops: [Workshop] {
+        var seen = Set<String>()
+        func bare(_ w: Workshop) -> Int { w.phone.isEmpty && w.note.isEmpty ? 1 : 0 }
+        return workshops.filter { !$0.isRemoved }.sorted { (bare($0), $0.meta.createdAt, $0.id) < (bare($1), $1.meta.createdAt, $1.id) }
+            .filter { seen.insert($0.name.trimmingCharacters(in: .whitespaces).lowercased()).inserted }
+            .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
+    }
+    public func workshop(_ id: String) -> Workshop? { workshops.first { $0.id == id && !$0.isRemoved } }
+    public func workshop(named name: String) -> Workshop? {
+        let key = name.trimmingCharacters(in: .whitespaces).lowercased()
+        return key.isEmpty ? nil : liveWorkshops.first { $0.name.trimmingCharacters(in: .whitespaces).lowercased() == key }
+    }
+    public func mention(_ id: String) -> Mention? { mentions.first { $0.id == id && !$0.isRemoved } }
+    /// What is still to mention for a vehicle, the oldest first.
+    public func mentions(of vehicleID: String) -> [Mention] {
+        mentions.filter { !$0.isRemoved && $0.vehicleID == vehicleID }.sorted { ($0.meta.createdAt, $0.id) < ($1.meta.createdAt, $1.id) }
+    }
     /// The newest km reading typed for a vehicle, with its day; nil = none typed.
     public func latestKm(of vehicleID: String) -> (km: Int, day: String)? {
         visits(of: vehicleID).first { $0.km != nil }.flatMap { v in v.km.map { ($0, v.day) } }
@@ -426,6 +546,10 @@ public struct GarageData: Codable, Equatable, Sendable {
         out.items = mergeRecords(a.items, b.items)
         out.visits = mergeRecords(a.visits, b.visits)
         out.tyreSets = mergeRecords(a.tyreSets, b.tyreSets)
+        out.workshops = mergeRecords(a.workshops, b.workshops)
+        out.mentions = mergeRecords(a.mentions, b.mentions)
+        out.unreadableWorkshops = keepOnce(a.unreadableWorkshops + b.unreadableWorkshops)
+        out.unreadableMentions = keepOnce(a.unreadableMentions + b.unreadableMentions)
         out.unreadableVehicles = keepOnce(a.unreadableVehicles + b.unreadableVehicles)
         out.unreadableItems = keepOnce(a.unreadableItems + b.unreadableItems)
         out.unreadableVisits = keepOnce(a.unreadableVisits + b.unreadableVisits)

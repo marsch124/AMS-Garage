@@ -13,6 +13,19 @@ public struct ChangeEntry: Sendable, Equatable, Identifiable {
 
 public enum ChangeLog {
     public static let entries: [ChangeEntry] = [
+        ChangeEntry(version: "0.2", date: "26 Dec 2026", new: [
+            "Read the invoice: when you add a paper to a visit with Scan, Photo or File, the app reads it and shows the day, the amount to pay and the workshop it found. \"Fill in\" puts them into the visit, \"Not right\" leaves the visit as it is. The reading happens on your device.",
+            "Workshops: a new page from the first screen. Each workshop has its name, phone number and a note, and shows how many visits it had and when the last one was. \"Call\" rings it.",
+            "In a visit you now pick the workshop from the list instead of typing it; \"Another workshop …\" lets you type a new one, which then joins the list by itself.",
+            "Workshops you already wrote in visits are on the page too; tap one to give it a phone number.",
+            "Vehicle card: on each vehicle's page, the things good to have at hand, such as tyre size, tyre pressure front and rear, engine oil, wiper blades, bulbs and fuel; a motorhome also height, length, weight and gas bottles. You can add lines of your own.",
+            "To mention at the next visit: a short list on each vehicle's page, for things like a noise or a smearing wiper. The list shows in the vehicle's next visit, where you tick what you mentioned; ticked lines leave the list when you save.",
+            "A copy to read: Settings can send a file with everything in your garage to someone else. They open it with Garage on their iPhone and see both vehicles, the dates, visits, tyres, vehicle cards, workshops and cost, but cannot change anything. Papers are not in the copy. Send it again after changes; the newer copy takes the place of the older.",
+            "How it works has three new parts (Workshops, Card and things to mention, A copy to read) and six new signs.",
+        ], changed: [
+            "The first screen: \"Workshops\" stands beside \"Cost per year\"; \"Add a vehicle\" moved one row down.",
+            "This version stores more than 0.1. Once one device has saved with 0.2, a device still on 0.1 shows your garage but saves nothing until it is updated.",
+        ], fixed: []),
         ChangeEntry(version: "0.1", date: "26 Dec 2026", new: [
             "The first version. AMS Garage keeps the upkeep of your vehicles in one place: what is due next, what was done, and what a year cost.",
             "The first screen has one box per vehicle, with its three most urgent things and its cost this year. Late is red, soon (30 days or less) is amber.",

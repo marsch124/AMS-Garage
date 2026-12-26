@@ -2,10 +2,10 @@ import Foundation
 
 // "How it works" as data, so a test can check it (one short sentence per line, 2–5 lines a part).
 // The screens only draw it. The truth is the code: a line describes only what is on a screen in this version.
-// 0.1 has words and signs only; pictures of the real screens follow (they are paused for every app until 31 Dec 2026).
+// 0.1 and 0.2 have words and signs only; pictures of the real screens follow (they are paused for every app until 31 Dec 2026).
 
 public enum Guide {
-    public static let appVersion = "0.1"
+    public static let appVersion = "0.2"
 
     /// One mark or colour with its meaning in a few plain words.
     public struct Sign: Sendable, Equatable, Identifiable {
@@ -37,6 +37,7 @@ public enum Guide {
         public static let papers = "4F46E5"
         public static let reminders = "BF2E9C"
         public static let storage = "5B6B7F"
+        public static let workshops = "0284C7"
         /// Late, and alarms.
         public static let alarm = "D92D20"
     }
@@ -46,7 +47,7 @@ public enum Guide {
             "Each vehicle has a box with its three most urgent things and what it has cost this year.",
             "Tap a box to open the vehicle.",
             "\"Add a visit\" writes down something that was done, with its cost.",
-            "\"Cost per year\" shows every year as a bar.",
+            "\"Cost per year\" shows every year as a bar, \"Workshops\" the places with their phone numbers.",
         ]),
         Part(id: "due", title: "Due next", symbol: "calendar.badge.clock", hex: Hex.due, lines: [
             "A new vehicle starts with service, inspection, tyres, insurance and tax; none has a date yet.",
@@ -57,9 +58,22 @@ public enum Guide {
         ]),
         Part(id: "visit", title: "A visit", symbol: "wrench.and.screwdriver.fill", hex: Vehicle.colours[1], lines: [
             "A visit needs only a day and what it was; the cost is what counts in the year.",
-            "Km, workshop and a note are there if you want them.",
+            "Km, a workshop picked from your list and a note are there if you want them.",
             "Add the invoice as a photo, a scan or a PDF; tap it later to read it.",
+            "The app reads a paper you add and shows its day, amount and workshop; \"Fill in\" takes them over.",
             "Tap a visit in the list to change or remove it.",
+        ]),
+        Part(id: "workshops", title: "Workshops", symbol: "wrench.adjustable.fill", hex: Hex.workshops, lines: [
+            "Each workshop has a name, a phone number and a note.",
+            "\"Call\" rings the workshop.",
+            "A workshop typed in a visit joins the list by itself.",
+            "Tap a workshop to change it.",
+        ]),
+        Part(id: "card", title: "Card and things to mention", symbol: "list.bullet.rectangle.fill", hex: Vehicle.colours[0], lines: [
+            "The vehicle card keeps tyre size, pressures, oil and more at hand; add lines of your own.",
+            "\"To mention at the next visit\" is a short list per vehicle.",
+            "The list shows in the vehicle's next visit; tick what you mentioned.",
+            "A ticked line leaves the list when the visit is saved.",
         ]),
         Part(id: "tyres", title: "Tyres", symbol: "tire", hex: Hex.tyres, lines: [
             "Each set has its season, the day it was bought and its tread in mm.",
@@ -76,6 +90,11 @@ public enum Guide {
             "A notice shows 30 days and 7 days before a date.",
             "The app can also write every due date into your calendar.",
             "Both are switched on in Settings, on the device that should do it.",
+        ]),
+        Part(id: "reading", title: "A copy to read", symbol: "eye.fill", hex: Hex.storage, lines: [
+            "Settings sends a file with your whole garage, without the papers, to someone else.",
+            "They open it with Garage on their iPhone and see everything, but cannot change it.",
+            "Send it again after changes; the newer copy takes the place of the older.",
         ]),
         Part(id: "data", title: "Your data", symbol: "icloud.fill", hex: Hex.storage, lines: [
             "Everything is kept in iCloud and shows on your iPhone, iPad and Mac.",
@@ -101,6 +120,13 @@ public enum Guide {
         Sign(id: "gas", symbol: CostKind.gas.symbol, hex: CostKind.gas.hex, name: "Flame", meaning: "The motorhome's gas check."),
         Sign(id: "damp", symbol: CostKind.damp.symbol, hex: CostKind.damp.hex, name: "Drop", meaning: "The motorhome's damp check."),
         Sign(id: "paper", symbol: "paperclip", hex: Hex.papers, name: "Paper clip", meaning: "An invoice or paper is kept with the visit."),
+        Sign(id: "read", symbol: "text.viewfinder", hex: Hex.papers, name: "Text in a frame", meaning: "What the app read from a paper; you decide whether it is filled in."),
+        Sign(id: "workshop", symbol: "wrench.adjustable.fill", hex: Hex.workshops, name: "Wrench, sky blue", meaning: "A workshop."),
+        Sign(id: "call", symbol: "phone.fill", hex: Hex.workshops, name: "Phone", meaning: "Call the workshop."),
+        Sign(id: "mention", symbol: "text.bubble.fill", hex: Hex.due, name: "Speech bubble", meaning: "Something to mention at the next visit."),
+        Sign(id: "mentioned", symbol: "checkmark.circle.fill", hex: Hex.due, name: "Tick in a circle", meaning: "Mentioned at this visit; it leaves the list when you save."),
+        Sign(id: "card", symbol: "list.bullet.rectangle.fill", hex: Vehicle.colours[0], name: "List on a card", meaning: "The vehicle card."),
+        Sign(id: "eye", symbol: "eye.fill", hex: Hex.storage, name: "Eye", meaning: "A copy to read: it shows a garage but cannot change it."),
         Sign(id: "cost", symbol: "chart.bar.fill", hex: Hex.cost, name: "Green", meaning: "Cost."),
         Sign(id: "bell", symbol: "bell.fill", hex: Hex.reminders, name: "Bell", meaning: "Notices and calendar entries."),
         Sign(id: "cloud", symbol: "icloud.fill", hex: Hex.storage, name: "Grey cloud", meaning: "A line about iCloud and saving."),

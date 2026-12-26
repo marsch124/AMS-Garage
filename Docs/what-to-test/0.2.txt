@@ -1,0 +1,9 @@
+AMS Garage 0.2 — five new things (iPhone and iPad).
+
+1. Read the invoice: in a visit tap Scan, Photo or File and add an invoice. A card "Read from the paper" shows the day, cost and workshop it found. "Fill in" takes them over, "Not right" leaves the visit alone.
+2. Workshops: on the first screen tap "Workshops". Tap one to add its phone number, then "Call". In a visit the workshop is now picked from this list.
+3. Vehicle card: open a vehicle, "Fill in the vehicle card": tyre size, pressures, oil and more, and lines of your own.
+4. To mention at the next visit: on a vehicle's page "Add something to mention". It shows in that vehicle's next visit, where you tick it off.
+5. A copy to read: Settings, "Send a copy to read", send the file to another iPhone that has Garage. There it shows everything and can change nothing.
+
+Not checked by me: reading a real invoice with the camera, "Call" really ringing, and the copy really opening on a second iPhone from Messages or AirDrop.

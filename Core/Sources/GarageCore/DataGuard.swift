@@ -6,11 +6,13 @@ import Foundation
 public extension GarageData {
     /// How many of every kind, for proving a copy or a file.
     struct Counts: Equatable, Sendable {
-        public var vehicles = 0, items = 0, visits = 0, tyreSets = 0, unreadable = 0
+        public var vehicles = 0, items = 0, visits = 0, tyreSets = 0, workshops = 0, mentions = 0, unreadable = 0
     }
     var counts: Counts {
         Counts(vehicles: vehicles.count, items: items.count, visits: visits.count, tyreSets: tyreSets.count,
-               unreadable: unreadableVehicles.count + unreadableItems.count + unreadableVisits.count + unreadableTyreSets.count)
+               workshops: workshops.count, mentions: mentions.count,
+               unreadable: unreadableVehicles.count + unreadableItems.count + unreadableVisits.count + unreadableTyreSets.count
+                   + unreadableWorkshops.count + unreadableMentions.count)
     }
     /// No record of any kind (removed ones count: they are what carries a removal to the other devices).
     /// A file that holds nothing is never written: it could only ever replace something.
@@ -43,10 +45,11 @@ public enum DataGuard {
             }
             out[keyPath: path] = list
         }
-        go(\.vehicles); go(\.items); go(\.visits); go(\.tyreSets)
+        go(\.vehicles); go(\.items); go(\.visits); go(\.tyreSets); go(\.workshops); go(\.mentions)
         let both = GarageData.merged(current, copy)
         out.unreadableVehicles = both.unreadableVehicles; out.unreadableItems = both.unreadableItems
         out.unreadableVisits = both.unreadableVisits; out.unreadableTyreSets = both.unreadableTyreSets
+        out.unreadableWorkshops = both.unreadableWorkshops; out.unreadableMentions = both.unreadableMentions
         out.format = max(copy.format, current.format)
         return Restored(data: out, removed: removed, broughtBack: back)
     }

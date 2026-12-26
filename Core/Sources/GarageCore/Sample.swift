@@ -6,7 +6,11 @@ public extension GarageData {
         let today = Day.text(now, calendar: calendar)
         func day(_ offset: Int) -> String { Day.adding(today, days: offset, calendar: calendar) ?? today }
         let t = now.toMillisecond.addingTimeInterval(-86_400 * 400)
-        let car = Vehicle(id: "vehicle-car", name: "Estate", kind: .car, colour: 0, plate: "ABC 123", order: 0, now: t)
+        let car = Vehicle(id: "vehicle-car", name: "Estate", kind: .car, colour: 0, plate: "ABC 123", order: 0, facts: [
+            Fact(id: "fact-1", label: "Tyre size", value: "235/55 R18"), Fact(id: "fact-2", label: "Tyre pressure front", value: "2.5 bar"),
+            Fact(id: "fact-3", label: "Tyre pressure rear", value: "2.7 bar"), Fact(id: "fact-4", label: "Engine oil", value: "0W-20, 5.6 litres"),
+            Fact(id: "fact-5", label: "Wiper blades", value: "650 mm and 500 mm"),
+        ], now: t)
         let van = Vehicle(id: "vehicle-van", name: "Camper", kind: .motorhome, colour: 1, plate: "XYZ 789", order: 1, now: t)
         func item(_ v: Vehicle, _ k: ItemKind, _ due: Int?, km: Int? = nil, everyKm: Int? = nil) -> Item {
             Item(id: "item-\(v.id)-\(k.rawValue)", vehicleID: v.id, kind: k, dueDay: due.map(day), dueKm: km, everyKm: everyKm, now: t)
@@ -39,6 +43,14 @@ public extension GarageData {
             TyreSet(id: "tyres-car-summer", vehicleID: car.id, season: .summer, name: "Road Master", boughtDay: day(-365 * 6 - 100), treadMm: 3.5, treadDay: day(-20), place: .hotel, placeName: "Tyre Corner", hotelCost: 900, now: t),
             TyreSet(id: "tyres-van-all", vehicleID: van.id, season: .allYear, name: "Camper Trail", boughtDay: day(-365 * 4), treadMm: 7, treadDay: day(-372), isOn: true, now: t),
         ]
-        return GarageData(vehicles: [car, van], items: items, visits: visits, tyreSets: sets)
+        let shops = [
+            Workshop(id: "workshop-north", name: "North Garage", phone: "010-555 01 42", now: t),
+            Workshop(id: "workshop-camper", name: "Camper Centre", phone: "010-555 01 77", note: "Ask for the damp check in spring", now: t),
+        ]
+        let mentions = [
+            Mention(id: "mention-1", vehicleID: car.id, text: "Noise from the front left at low speed", now: t),
+            Mention(id: "mention-2", vehicleID: car.id, text: "Rear wiper smears", now: t.addingTimeInterval(60)),
+        ]
+        return GarageData(vehicles: [car, van], items: items, visits: visits, tyreSets: sets, workshops: shops, mentions: mentions)
     }
 }

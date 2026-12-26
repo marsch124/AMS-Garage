@@ -40,12 +40,13 @@ final class Reminding: ObservableObject {
         guard watching == nil else { return }
         self.store = store
         watching = store.$data.removeDuplicates().debounce(for: .seconds(1), scheduler: DispatchQueue.main).sink { [weak self] data in
-            Task { @MainActor in self?.refresh(data) }
+            // A copy to read sets no notices and writes no calendar entries on the reader's device.
+            Task { @MainActor in if let self, self.store?.isReader != true { self.refresh(data) } }
         }
     }
 
     /// The app came to the front: the calendar is looked at again (an entry removed by hand comes back).
-    func cameToFront(_ data: GarageData) { lastWritten = nil; refresh(data) }
+    func cameToFront(_ data: GarageData) { guard store?.isReader != true else { return }; lastWritten = nil; refresh(data) }
 
     func closeOffer() { offerClosed = true; defaults.set(true, forKey: "noticeOfferClosed") }
 

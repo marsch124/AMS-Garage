@@ -31,6 +31,15 @@ struct VisitSheet: View {
     @State private var tread = ""
     @State private var problem: String?
     @State private var removing = false
+    /// What was read from a paper just added: shown, and filled in only when he says so.
+    @State private var found: Invoice.Found?
+    /// He chose to type a workshop that is not in the list.
+    @State private var typingShop = false
+    /// The things to mention that he ticked as said at this visit.
+    @State private var said: Set<String> = []
+
+    private var mentions: [Mention] { visitID == nil ? store.data.mentions(of: vehicle) : [] }
+    private var shops: [String] { Garage.workshopRows(store.data).map(\.name) }
 
     private var item: Item? { itemID.flatMap { store.data.item($0) } }
     private var colour: Color { Theme.vehicle(store.data.vehicle(vehicle)) }
@@ -115,13 +124,80 @@ struct VisitSheet: View {
                             TextField("—", text: $km).multilineTextAlignment(.trailing).numberPad().macField().accessibilityIdentifier("visit-km")
                         }
                         Divider()
-                        field("Workshop", text: $workshop, prompt: "Where", id: "visit-workshop")
+                        if shops.isEmpty || typingShop {
+                            field("Workshop", text: $workshop, prompt: "Where", id: "visit-workshop")
+                        } else {
+                            HStack {
+                                Text("Workshop")
+                                Spacer(minLength: 8)
+                                Menu {
+                                    ForEach(shops, id: \.self) { name in Button(name) { workshop = name } }
+                                    Divider()
+                                    Button("Another workshop …") { workshop = ""; typingShop = true }
+                                    if !workshop.isEmpty { Button("None") { workshop = "" } }
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Text(workshop.isEmpty ? "Choose" : workshop).lineLimit(1)
+                                        Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
+                                    }
+                                    .foregroundStyle(Theme.ink(colour, scheme))
+                                }
+                                .menuIndicator(.hidden).buttonStyle(.plain)
+                                .accessibilityIdentifier("visit-workshop-menu")
+                            }
+                        }
                         Divider()
                         TextField("Note", text: $note, axis: .vertical).lineLimit(2...6).macField().accessibilityIdentifier("visit-note")
                     }
                 }
                 PartHeading(text: "Invoice or paper", colour: Theme.papers).padding(.top, 4).padding(.leading, 4)
-                Card { PapersEditor(papers: $papers, added: $added, busy: $keeping) }
+                Card { PapersEditor(papers: $papers, added: $added, busy: $keeping, onRead: { found = $0 }) }
+                if let found {
+                    Card(wash: Theme.papers) {
+                        VStack(alignment: .leading, spacing: Theme.gap) {
+                            HStack(spacing: 8) {
+                                IconBadge(symbol: "text.viewfinder", colour: Theme.papers, size: 34)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text("Read from the paper").font(.body.weight(.semibold))
+                                    Text(foundLine(found)).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                                        .accessibilityIdentifier("visit-found-line")
+                                }
+                            }
+                            Text("Check it against the paper. Fill in puts it into the visit; you can still change it.")
+                                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: Theme.gap) {
+                                Button { self.found = nil } label: { Text("Not right") }
+                                    .buttonStyle(TintButtonStyle(colour: Theme.papers)).accessibilityIdentifier("visit-found-no")
+                                Button { fill(found) } label: { Text("Fill in") }
+                                    .buttonStyle(MainButtonStyle(colour: Theme.papers)).frame(height: 44).accessibilityIdentifier("visit-found-fill")
+                            }
+                        }
+                    }
+                    .screenID("visit-found")
+                }
+                if !mentions.isEmpty {
+                    PartHeading(text: "To mention at this visit", colour: Theme.due).padding(.top, 4).padding(.leading, 4)
+                    VStack(spacing: 0) {
+                        ForEach(mentions) { m in
+                            Button { if said.contains(m.id) { said.remove(m.id) } else { said.insert(m.id) } } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: said.contains(m.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 22, weight: .semibold))
+                                        .foregroundStyle(Theme.ink(Theme.due, scheme)).frame(width: 28)
+                                    Text(m.text).font(.body).foregroundStyle(.primary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.vertical, 7).padding(.horizontal, Theme.inner).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("visit-mention-\(m.id)")
+                            .accessibilityAddTraits(said.contains(m.id) ? .isSelected : [])
+                            if m.id != mentions.last?.id { Divider().padding(.leading, 44) }
+                        }
+                    }
+                    .background(Theme.cardBack, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+                    Text("Tick what you mentioned. It leaves the list when you save.")
+                        .font(.footnote).foregroundStyle(.secondary).padding(.leading, 4).fixedSize(horizontal: false, vertical: true)
+                }
                 if let problem {
                     Text(problem).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warn).padding(.leading, 4)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("visit-problem")
@@ -168,6 +244,21 @@ struct VisitSheet: View {
         }
     }
 
+    private func foundLine(_ f: Invoice.Found) -> String {
+        var parts: [String] = []
+        if let d = f.day { parts.append("Day " + niceDay(d)) }
+        if let c = f.cost { parts.append("Cost " + Money.text(c)) }
+        if let w = f.workshop { parts.append("Workshop " + w) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func fill(_ f: Invoice.Found) {
+        if let d = f.day.flatMap({ Day.date($0) }) { day = d }
+        if let c = f.cost { cost = Money.text(c).replacingOccurrences(of: " kr", with: "") }
+        if let w = f.workshop { workshop = w }
+        found = nil
+    }
+
     private func rhythm(_ item: Item) -> String {
         let every = "every \(count(item.everyMonths, "month"))"
         if item.knownKind.endsItsMonth { return "Set by its rhythm: the last day of the month, \(count(item.everyMonths, "month")) after this one. Change it if the paper says otherwise." }
@@ -187,6 +278,10 @@ struct VisitSheet: View {
             vehicle = item?.vehicleID ?? vehicleID ?? store.data.liveVehicles.first?.id ?? ""
             if let item { kind = item.knownKind.cost; what = item.title }
             setNext()
+            // Pictures and screen tests: what a read invoice looks like (invented).
+            if store.isTestRun, ProcessInfo.processInfo.arguments.contains("-foundInvoice") {
+                found = Invoice.Found(day: Day.adding(Day.today, days: -3), cost: 3450, workshop: "North Garage")
+            }
         }
     }
 
@@ -221,7 +316,8 @@ struct VisitSheet: View {
             off.treadMm = mm; off.treadDay = v.day
             guard store.saveTyreSet(off) else { return }
         }
-        if store.saveVisit(v, ticking: original == nil ? item?.id : nil, nextDay: item == nil ? nil : Day.text(next)) {
+        let mentioned = mentions.map(\.id).filter(said.contains)
+        if store.saveVisit(v, ticking: original == nil ? item?.id : nil, nextDay: item == nil ? nil : Day.text(next), mentioned: mentioned) {
             // Added on this page and taken off again before Save: its file goes.
             store.removePaperFiles(added.filter { f in !papers.contains { $0.file == f } })
             added = []

@@ -1,10 +1,10 @@
 # AMS Garage — specification
 
-Version 0.1 (1), 26 December 2026. One app for iPhone, iPad and Mac. Every example in this repository is invented.
+Version 0.2 (2), 26 December 2026. One app for iPhone, iPad and Mac. Every example in this repository is invented.
 
 ## 1. What it is for
 The upkeep of the owner's vehicles in one place: what is due next, what was done, what a year cost.
-Not in the app: fuel, trips, places, a look-up by registration number, reading an invoice by itself, any link to another app.
+Not in the app: fuel, trips, places, a look-up by registration number, any link to another app.
 
 ## 2. What is stored
 One file, `garage.json`, in the Documents folder of the app's iCloud container (shown in iCloud Drive and Files as "AMS Garage"), plus the folders `Safety copies` and `Papers` beside it. Four kinds of record, each with created, changed and (when removed) removed moments:
@@ -85,7 +85,51 @@ Reminders on this device (notices, calendar), iCloud (state, "Sync now"), Safety
 ## 15. Signs
 Red = late (and the red triangle = something could not be saved or read). Amber = soon. Each vehicle its own colour (blue first, violet second); the Done tick wears it. Green = cost. Brown = tyres (snowflake winter, sun summer). Paper clip (indigo) = a paper is kept. Bell (plum) = reminders. Grey cloud = iCloud and saving. The kinds: wrench and screwdriver service, hammer repair, tyre tyres, seal with a tick inspection, umbrella insurance, banknote vehicle tax, flame gas check, drop damp check.
 
-## 16. Known limits in 0.1
+## 17. Workshops (0.2)
+- A record **Workshop**: name, phone, note. Page "Workshops" (sky blue 0284C7, night 38BDF8), opened from the first screen beside "Cost per year".
+- The page lists every kept workshop and every other name written in a visit (compared without regard to capitals and outer spaces), by name. Each row: name, phone or "No phone number yet", "N visits · last <day>" or "No visits yet", the note.
+- "Call" (full sky blue) shows when the phone has at least 3 digits; it opens `tel:` with the digits and a leading +.
+- Tap a row: the workshop's form (Cancel, Save, Remove). A name that only stands in visits opens "New workshop" with that name filled in.
+- Renaming a workshop renames it in every visit written with the old name. Removing one removes its phone and note; visits keep the name, so it stays on the page as a name without a number.
+- Two workshops cannot have the same name.
+- In a visit the workshop is picked from a menu of these names, with "Another workshop …" (a text field) and "None". With no workshop anywhere the field is a text field as in 0.1. Saving a visit with a name that has no record adds the record.
+
+## 18. Vehicle card (0.2)
+- Lines on the Vehicle record (`facts`: id, label, value), shown on the vehicle's page under Tyres, label left, value right (selectable).
+- The form offers: Tyre size, Tyre pressure front, Tyre pressure rear, Engine oil, Wiper blades, Bulbs, Fuel, First in traffic, Chassis number; a motorhome also Height, Length, Weight, Gas bottles; and "Add a line of your own" (label and value). Only lines with a value are kept; an own line with a value needs a label.
+- With no line the page shows the row "Fill in the vehicle card".
+
+## 19. To mention at the next visit (0.2)
+- A record **Mention**: vehicle, text. Listed on the vehicle's page under Due next (amber, speech bubble), oldest first; "Add something to mention"; tap a line to change or remove it.
+- A NEW visit for the vehicle (also from Done) lists them under "To mention at this visit" with a circle each; a ticked one is removed when the visit is saved. Changing an old visit does not show them.
+- Removing a vehicle removes its mentions.
+
+## 20. Read the invoice (0.2)
+- Every paper added to a visit (Scan, Photo, File) is read on the device right after it is kept: a PDF's own text of its first two pages, else Apple's text recognition (Swedish and English where the system has them) on the picture or on a picture of the page. Pieces at the same height are joined into one line, left to right.
+- From the lines (`Invoice.read`):
+  - **Amount**: the last amount on the lowest line holding, in this order of trust, "att betala", "belopp att betala", "to pay", "amount due", "total due", "totalt", "total", "summa", "sum" (the last four not on a line that says exkl/excl/netto/moms/vat/rabatt/discount without inkl/incl); else the amount on the next line when that line has no words; else the biggest amount written with öre. Days and percentages are never amounts. "1 249,50", "1249.50", "1.249,50", "3 450" all read.
+  - **Day**: on a line with "fakturadatum", "invoice date", "orderdatum", "datum" or "date" (or the line after), but not on a line about when to pay or deliver; else the earliest day on the paper. Never a day after today or more than 5 years back. Reads 2027-03-14, 14.03.2027, 14/3/27, 14 mars 2027, 14 March 2027.
+  - **Workshop**: a known workshop's name found anywhere in the text (the longest wins); else the first of the top six lines that reads like a name.
+- What was found shows in a card "Read from the paper" with "Not right" and "Fill in". Nothing is filled in by itself. Fill in sets the day, the cost and the workshop that were found and leaves the rest.
+- When nothing is found: "The paper is kept. Nothing on it could be read, so type the visit yourself."
+- Papers already kept are not read again.
+
+## 21. A copy to read (0.2)
+- Settings › For someone else › "Send a copy to read" hands a file `Garage <day>.garagecopy` (type com.schabbauer.amsgarage.copy) to the share sheet: the whole garage file as it is, with the moment it was made. Papers' files are not in it.
+- Opened with the app on a device whose own garage has no vehicle, the copy is kept on that device (`reading-copy.json`, outside iCloud) and shown at every start. A newer copy replaces it.
+- A device showing a copy: the first screen says "A copy to read — as it was on <moment>"; no Add, Done, Edit or Remove anywhere, no page with Save, no notices about saving or iCloud, no offer of reminders; rows that would open a form do nothing. Cost per year, Tyres, Workshops (with Call), the vehicle card and the things to mention can be read. Visits show as lines; their papers cannot be opened.
+- Nothing of a copy is ever saved into the reader's own iCloud garage.
+- Settings on such a device: the copy's moment, "Put this copy away" (asks once; the app is then empty), How it works, What's new, the version.
+- The moment the device's own garage gets a vehicle from iCloud, the copy is put away by itself and the own garage shows.
+- The copy holds only what is there now: nothing removed, no paper names. An older copy never replaces a newer one; a file with no vehicle is refused.
+- A device showing a copy sets no notices and writes no calendar entries from it.
+- Opened on a device that has vehicles of its own: "This file is a copy to read. This device has its own garage, which stays as it is."
+
+## 22. File format
+`format` is written as 2 only once a workshop, something to mention or a vehicle card exists; until then the file stays format 1. A device on 0.1 that reads a format-2 file shows it and writes nothing.
+Two workshop records with the same name (two devices typed it at the same moment) show as one, the one with a phone number or note first; saving or removing it removes the twin.
+
+## 16. Known limits
 - The inspection rule is the 14-month one; a new vehicle's first inspections (after 3 years, then 2) and a motorhome over 3.5 tonnes (every 12 months) are set by changing the months and the date by hand.
 - Vehicle tax is one item with one date a year; tax paid in several parts is written as several visits.
 - The whole file is written at every save.
@@ -96,3 +140,6 @@ Red = late (and the red triangle = something could not be saved or read). Amber 
 - The six vehicle colours are also used for kinds in the cost bars (blue is also service, violet also repair): on a vehicle's page the colour is the vehicle, in the cost bars it is the kind.
 - Two devices pressing Done on the same item before they have synced write two visits.
 - How it works has words and signs only; pictures follow after 31 December 2026.
+- (0.2) Reading an invoice is a best guess: handwriting, a crumpled photo or an unusual layout give nothing or a wrong value, which is why nothing is filled in without a tap.
+- (0.2) A copy to read is a snapshot: it does not follow later changes by itself, and its visits cannot be opened (note, km and papers stay with the owner).
+- (0.2) The vehicle card is part of the vehicle record: two devices changing the card and the vehicle's name at the same moment keep the newer change as a whole.

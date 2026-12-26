@@ -12,6 +12,8 @@ struct GarageApp: App {
             RootView()
                 .environmentObject(store).environmentObject(nav).environmentObject(reminding)
                 .modifier(TestLook())
+                // A file opened with the app goes to the window that is there, never to a second one.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 #if os(macOS)
                 .frame(minWidth: 420, minHeight: 560)
                 #endif
@@ -67,7 +69,7 @@ enum LaunchArg {
 /// Every page behind the first one.
 enum Route: Hashable {
     case vehicle(String), tyres(String)
-    case costs
+    case costs, workshops
     case settings, guide, whatsNew, copies
 }
 
@@ -82,6 +84,12 @@ enum Sheet: Identifiable, Equatable {
     case editVehicle(String)
     case newTyreSet(vehicleID: String)
     case editTyreSet(String)
+    case card(vehicleID: String)
+    /// A new workshop; `name` is a name that so far only stands in visits.
+    case newWorkshop(name: String)
+    case editWorkshop(String)
+    case newMention(vehicleID: String)
+    case editMention(String)
     var id: String { "\(self)" }
 }
 
@@ -101,6 +109,8 @@ struct RootView: View {
     @EnvironmentObject private var reminding: Reminding
     @Environment(\.scenePhase) private var phase
     @State private var opened = false
+    /// What to say after a file was opened with the app and could not be shown.
+    @State private var openNote: String?
 
     var body: some View {
         NavigationStack(path: $nav.path) {
@@ -110,6 +120,7 @@ struct RootView: View {
                     case .vehicle(let id): VehicleScreen(vehicleID: id)
                     case .tyres(let id): TyresScreen(vehicleID: id)
                     case .costs: CostsScreen()
+                    case .workshops: WorkshopsScreen()
                     case .settings: SettingsScreen()
                     case .guide: GuideView()
                     case .whatsNew: WhatsNewView()
@@ -119,7 +130,8 @@ struct RootView: View {
         }
         .tint(Theme.vehicle(store.data.liveVehicles.first))
         .notSavedAlert(onSheet: false)
-        .sheet(item: $nav.sheet) { sheet in
+        // A copy to read has no page with Save.
+        .sheet(item: Binding(get: { store.isReader ? nil : nav.sheet }, set: { nav.sheet = $0 })) { sheet in
             Group {
                 switch sheet {
                 case .newVisit(let vehicleID, let itemID): VisitSheet(visitID: nil, vehicleID: vehicleID, itemID: itemID)
@@ -130,12 +142,29 @@ struct RootView: View {
                 case .editVehicle(let id): VehicleSheet(vehicleID: id)
                 case .newTyreSet(let vehicleID): TyreSheet(setID: nil, vehicleID: vehicleID)
                 case .editTyreSet(let id): TyreSheet(setID: id, vehicleID: nil)
+                case .card(let vehicleID): CardSheet(vehicleID: vehicleID)
+                case .newWorkshop(let name): WorkshopSheet(workshopID: nil, startName: name)
+                case .editWorkshop(let id): WorkshopSheet(workshopID: id, startName: "")
+                case .newMention(let vehicleID): MentionSheet(mentionID: nil, vehicleID: vehicleID)
+                case .editMention(let id): MentionSheet(mentionID: id, vehicleID: nil)
                 }
             }
             .environmentObject(store).environmentObject(nav).environmentObject(reminding)
             .modifier(TestLook())
         }
         .onAppear { store.firstScreenShown(); openForPictures(); reminding.follow(store) }
+        // A copy to read, opened from Messages, Mail, AirDrop or Files.
+        .onOpenURL { url in
+            guard url.isFileURL else { return }
+            switch store.takeIn(url) {
+            case .reading: nav.sheet = nil; nav.home()
+            case .ownGarage: nav.sheet = nil; openNote = "This file is a copy to read. This \(Device.word) has its own garage, which stays as it is."
+            case .unreadable: openNote = "This file could not be read."
+            }
+        }
+        .alert("Copy to read", isPresented: Binding(get: { openNote != nil }, set: { if !$0 { openNote = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(openNote ?? "") }
         .onChange(of: phase) { _, new in
             if new == .active { store.cameToFront(); reminding.cameToFront(store.data) }
             else {
@@ -145,8 +174,8 @@ struct RootView: View {
         }
     }
 
-    /// `-open vehicle|van|tyres|costs|settings|guide|whatsnew|copies` opens on that page and
-    /// `-sheet visit|done|editvisit|item|newitem|vehicle|newvehicle|tyre` opens that page with Save (pictures and screen tests).
+    /// `-open vehicle|van|tyres|costs|workshops|settings|guide|whatsnew|copies` opens on that page and
+    /// `-sheet visit|done|editvisit|item|newitem|vehicle|newvehicle|tyre|card|workshop|mention` opens that page with Save (pictures and screen tests).
     private func openForPictures() {
         guard !opened else { return }
         opened = true
@@ -158,6 +187,7 @@ struct RootView: View {
         case "van": if let second { nav.path = [.vehicle(second)] }
         case "tyres": if let first { nav.path = [.vehicle(first), .tyres(first)] }
         case "costs": nav.path = [.costs]
+        case "workshops": nav.path = [.workshops]
         case "settings": nav.path = [.settings]
         case "guide": nav.path = [.settings, .guide]
         case "whatsnew": nav.path = [.settings, .whatsNew]
@@ -175,6 +205,9 @@ struct RootView: View {
         case "vehicle": nav.sheet = .editVehicle(first)
         case "newvehicle": nav.sheet = .newVehicle
         case "tyre": if let s = store.data.tyreSets(of: first).last { nav.sheet = .editTyreSet(s.id) }
+        case "card": nav.sheet = .card(vehicleID: first)
+        case "workshop": if let w = store.data.liveWorkshops.last { nav.sheet = .editWorkshop(w.id) }
+        case "mention": nav.sheet = .newMention(vehicleID: first)
         default: break
         }
     }

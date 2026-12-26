@@ -14,16 +14,18 @@ struct TyresScreen: View {
             ForEach(sets) { row($0) }
             if sets.isEmpty {
                 Card {
-                    Text("No tyres yet. Add the set that is on the vehicle and the one that is not.")
+                    Text(store.isReader ? "No tyres written down." : "No tyres yet. Add the set that is on the vehicle and the one that is not.")
                         .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier("tyres-empty")
             }
-            Button { nav.sheet = .newTyreSet(vehicleID: vehicleID) } label: { Label("Add a set of tyres", systemImage: "plus") }
-                .buttonStyle(MainButtonStyle(colour: Theme.tyres))
-                .accessibilityIdentifier("tyres-add")
-            Text("A tyre change marked Done puts that season's set on by itself.")
-                .font(.footnote).foregroundStyle(.secondary).padding(.leading, 4).fixedSize(horizontal: false, vertical: true)
+            if !store.isReader {
+                Button { nav.sheet = .newTyreSet(vehicleID: vehicleID) } label: { Label("Add a set of tyres", systemImage: "plus") }
+                    .buttonStyle(MainButtonStyle(colour: Theme.tyres))
+                    .accessibilityIdentifier("tyres-add")
+                Text("A tyre change marked Done puts that season's set on by itself.")
+                    .font(.footnote).foregroundStyle(.secondary).padding(.leading, 4).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .navigationTitle("Tyres")
         .inlineTitle()
@@ -59,11 +61,12 @@ struct TyresScreen: View {
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                    if !store.isReader { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
                 }
             }
         }
         .buttonStyle(.plain)
+        .allowsHitTesting(!store.isReader)
         .accessibilityIdentifier("tyres-set-\(set.id)")
     }
 

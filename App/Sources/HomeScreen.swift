@@ -13,7 +13,18 @@ struct HomeScreen: View {
     var body: some View {
         let vehicles = store.data.liveVehicles
         Page(maxWidth: 900) {
-            StorageNotices()
+            if let sent = store.reading {
+                Card(wash: Theme.storage) {
+                    HStack(spacing: 8) {
+                        IconBadge(symbol: "eye.fill", colour: Theme.storage, size: 34)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("A copy to read").font(.body.weight(.semibold))
+                            Text("As it was on \(sent.formatted(date: .abbreviated, time: .shortened)).").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine).accessibilityIdentifier("home-reading")
+            } else { StorageNotices() }
             if vehicles.isEmpty, store.fileState == .looking || store.fileState == .waiting {
                 // A new device that has not heard from iCloud yet: never "nothing here", that would invite a second copy.
                 Card {
@@ -50,12 +61,18 @@ struct HomeScreen: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Theme.gap, alignment: .top)], spacing: Theme.gap) {
                     ForEach(vehicles) { v in box(v) }
                 }
-                offer
-                Button { nav.sheet = .newVisit(vehicleID: vehicles.count == 1 ? vehicles[0].id : nil, itemID: nil) } label: { Label("Add a visit", systemImage: "plus") }
-                    .buttonStyle(MainButtonStyle(colour: Theme.vehicle(vehicles.first))).accessibilityIdentifier("home-add-visit")
+                if !store.isReader {
+                    offer
+                    Button { nav.sheet = .newVisit(vehicleID: vehicles.count == 1 ? vehicles[0].id : nil, itemID: nil) } label: { Label("Add a visit", systemImage: "plus") }
+                        .buttonStyle(MainButtonStyle(colour: Theme.vehicle(vehicles.first))).accessibilityIdentifier("home-add-visit")
+                }
                 HStack(spacing: Theme.gap) {
                     Button { nav.open(.costs) } label: { Label("Cost per year", systemImage: "chart.bar.fill") }
                         .buttonStyle(TintButtonStyle(colour: Theme.cost)).accessibilityIdentifier("home-costs")
+                    Button { nav.open(.workshops) } label: { Label("Workshops", systemImage: "wrench.adjustable.fill") }
+                        .buttonStyle(TintButtonStyle(colour: Theme.workshops)).accessibilityIdentifier("home-workshops")
+                }
+                if !store.isReader {
                     Button { nav.sheet = .newVehicle } label: { Label("Add a vehicle", systemImage: "plus") }
                         .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("home-add-vehicle")
                 }
@@ -92,7 +109,7 @@ struct HomeScreen: View {
                 }
                 if rows.isEmpty {
                     Divider()
-                    Text("Nothing has a date yet. Open it to set the dates.").font(.subheadline).foregroundStyle(.secondary)
+                    Text(store.isReader ? "Nothing has a date yet." : "Nothing has a date yet. Open it to set the dates.").font(.subheadline).foregroundStyle(.secondary)
                         .padding(.vertical, 4).accessibilityIdentifier("home-nodates-\(v.id)")
                 }
                 ForEach(rows.prefix(3)) { row in

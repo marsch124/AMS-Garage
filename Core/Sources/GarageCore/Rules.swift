@@ -178,6 +178,7 @@ public enum Garage {
         mark(\.items) { $0.vehicleID == id }
         mark(\.visits) { $0.vehicleID == id }
         mark(\.tyreSets) { $0.vehicleID == id }
+        mark(\.mentions) { $0.vehicleID == id }
         return out
     }
 }

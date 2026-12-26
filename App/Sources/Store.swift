@@ -7,6 +7,15 @@ import UIKit
 import GarageCore
 
 /// Where the shared file stands. Nothing is ever written to it before it has been read (or is known not to exist).
+/// A copy of a garage to read on another person's device: everything but the papers.
+struct ReadingCopy: Codable {
+    static let mark = "AMS Garage copy to read"
+    static let fileExtension = "garagecopy"
+    var kind = ReadingCopy.mark
+    var sent: Date
+    var data: GarageData
+}
+
 enum FileState: Equatable {
     /// Read, or known not to exist: the app works normally.
     case ready
@@ -89,6 +98,8 @@ final class Store: ObservableObject {
     /// This device's own full copy, outside iCloud. Read first at every start and written at every save, so the app
     /// opens at once and works offline even when iCloud has moved the shared file off the device.
     private let localURL: URL
+    /// A copy to read, sent from someone else's garage (see "A copy to read" below).
+    private let readingURL: URL
     private let defaults: UserDefaults
     /// The shared folder's files. Only ever used on `io`.
     private let disk: Disk
@@ -135,6 +146,7 @@ final class Store: ObservableObject {
         try? fm.createDirectory(at: localDir, withIntermediateDirectories: true)
         let local = localDir.appendingPathComponent("garage-local.json")
         localURL = local
+        readingURL = localDir.appendingPathComponent("reading-copy.json")
         // 1. What this device itself last knew, also everything typed while iCloud was off or out of reach.
         //    Only for the SAME Apple account: after a change of account the old copy is set aside, never merged.
         //    A small local file: read here, at once, so the first screen already shows the real data.
@@ -175,6 +187,12 @@ final class Store: ObservableObject {
         // `-empty` shows the very first start.
         if Store.isDemo { data = args.contains("-empty") ? GarageData() : GarageData.sample(now: Date()) }
         if isTestRun && args.contains("-needsUpdate") { data.format = GarageData.currentFormat + 1 }
+        // A copy to read is shown only on a device that has no garage of its own.
+        if !isTestRun, data.liveVehicles.isEmpty, let raw = try? Data(contentsOf: readingURL),
+           let copy = try? JSONDecoder.app.decode(ReadingCopy.self, from: raw), copy.kind == ReadingCopy.mark {
+            ownBehind = data; data = copy.data; reading = copy.sent
+        }
+        if isTestRun && args.contains("-reader") { ownBehind = GarageData(); reading = Date() }
         if isTestRun && args.contains("-saveProblem") { saveProblem = "The file could not be written." }
         if !isTestRun {
             StartLog.shared.begin(device: Device.logName)
@@ -242,8 +260,19 @@ final class Store: ObservableObject {
         if new != .looking, lookingLong { lookingLong = false }
     }
 
-    /// What a look found, taken in on the screen's thread. The rules are the same as in 0.1.
+    /// What a look found. While a copy to read is showing, the look still goes to this device's OWN garage (kept
+    /// behind the copy): the moment that has a vehicle, the own garage shows again and the copy is put away.
     private func apply(_ r: Disk.Look) {
+        guard reading != nil else { applyOwn(r); return }
+        let shown = data
+        data = ownBehind
+        applyOwn(r)
+        ownBehind = data
+        if ownBehind.liveVehicles.isEmpty { data = shown } else { endReading() }
+    }
+
+    /// What a look found, taken in on the screen's thread. The rules are the same as in 0.1.
+    private func applyOwn(_ r: Disk.Look) {
         if place != r.place { place = r.place }
         // A file written while iCloud was off (first look only): merged like any other copy of this device.
         if let offline = r.offline { setData(GarageData.merged(data, offline)) }
@@ -411,6 +440,7 @@ final class Store: ObservableObject {
     private var writing = false
     private var writeAgain = false
     func scheduleSave() {
+        guard reading == nil else { return }
         savePending = true
         saveWork?.cancel()
         saveWork = Task { [weak self] in
@@ -423,6 +453,8 @@ final class Store: ObservableObject {
     /// Writes this device's own copy at once (a small local file), then — in the background — the shared file:
     /// merged with what is there, and never over a file that exists but could not be read.
     func saveNow() {
+        // A copy to read is never saved as this device's own garage.
+        guard reading == nil else { return }
         savePending = false
         writeLocal()
         guard sharedLoaded else { if !waitingToShare { waitingToShare = true }; refreshCloudState(); return }
@@ -450,7 +482,11 @@ final class Store: ObservableObject {
     private func finishWrite(_ r: Disk.Written, wrote snapshot: GarageData) {
         writing = false
         // Something may have been changed here while the file was being written: it stays (merged, never replaced).
-        func takeIn(_ merged: GarageData) { setData(data == snapshot ? merged : GarageData.merged(merged, data)) }
+        func takeIn(_ merged: GarageData) {
+            // A copy to read came on show while this write was on its way: what was written belongs to the own garage.
+            if reading != nil { ownBehind = GarageData.merged(merged, ownBehind); return }
+            setData(data == snapshot ? merged : GarageData.merged(merged, data))
+        }
         switch r.wrote {
         case .fetchFirst, .blocked:
             // Not an alarm: the change IS stored on this device.
@@ -495,7 +531,7 @@ final class Store: ObservableObject {
     /// True when this device's own copy was really written.
     @discardableResult
     private func writeLocal() -> Bool {
-        guard !isTestRun, !needsUpdate, let bytes = try? JSONEncoder.app.encode(data) else { return false }
+        guard !isTestRun, !needsUpdate, reading == nil, let bytes = try? JSONEncoder.app.encode(data) else { return false }
         let ok = StallWatch.shared.during("this device's own copy") {
             (try? bytes.write(to: localURL, options: [.atomic, .completeFileProtectionUnlessOpen])) != nil
         }
@@ -517,6 +553,8 @@ final class Store: ObservableObject {
     /// For a page with Save: true (and the alert) when nothing can be saved now, so the page stays open with
     /// what was typed instead of closing as if it had saved.
     func refusesChanges() -> Bool {
+        // A copy to read cannot be changed; its pages offer nothing that would.
+        if reading != nil { return true }
         guard needsUpdate else { return false }
         refuse()
         return true
@@ -545,7 +583,7 @@ final class Store: ObservableObject {
     /// A copy made by hand (Settings) or before a restore. A person asked for it and waits for the answer.
     @discardableResult
     func writeCopy(named: String? = nil) -> Bool {
-        guard let place, !needsUpdate else { return false }
+        guard let place, !needsUpdate, reading == nil else { return false }
         let ok = Copies.write(data, to: place.copiesURL.appendingPathComponent((named ?? "Copy") + " " + StoreFiles.stamp() + ".json"))
         safetyCopies = Copies.list(place.copiesURL)
         return ok
@@ -569,7 +607,7 @@ final class Store: ObservableObject {
     @discardableResult
     func restore(from url: URL) -> Bool {
         guard Copies.isOnDevice(url) else { try? FileManager.default.startDownloadingUbiquitousItem(at: url); return false }
-        guard !needsUpdate, let incoming = peek(url), !incoming.isFromNewerVersion else { return false }
+        guard !needsUpdate, reading == nil, let incoming = peek(url), !incoming.isFromNewerVersion else { return false }
         if !data.isEmpty, !writeCopy(named: "Before restore") { return false }
         data = DataGuard.restored(copy: incoming, current: data).data
         if fileState == .damaged { sharedLoaded = true; setState(.ready) }     // the person chose what the file shall hold
@@ -618,13 +656,109 @@ final class Store: ObservableObject {
         }
     }
 
+    // MARK: A copy to read (for someone who shall see the garage, not change it)
+
+    /// The moment the copy on show was sent; nil = this is the device's own garage.
+    @Published private(set) var reading: Date?
+    var isReader: Bool { reading != nil }
+    /// This device's own garage while a copy is on show (it holds no vehicle, or the copy would not show).
+    private var ownBehind = GarageData()
+
+    enum TookIn { case reading, ownGarage, unreadable }
+    /// A copy to read was opened with the app. It shows only on a device with no vehicle of its own.
+    func takeIn(_ url: URL) -> TookIn {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        // Read the way iCloud Drive and Files want it (a file still in iCloud is fetched first).
+        var raw: Data?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: nil) { u in
+            let size = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            if size <= 20_000_000 { raw = try? Data(contentsOf: u) }
+        }
+        guard let raw, let copy = try? JSONDecoder.app.decode(ReadingCopy.self, from: raw), copy.kind == ReadingCopy.mark,
+              !copy.data.liveVehicles.isEmpty else { return .unreadable }
+        let own = reading == nil ? data : ownBehind
+        guard own.liveVehicles.isEmpty else { return .ownGarage }
+        // An older copy never takes the place of a newer one.
+        if let have = reading, copy.sent < have { return .reading }
+        // Kept on this device first: the next start shows it again.
+        if !isTestRun { guard (try? raw.write(to: readingURL, options: .atomic)) != nil else { return .unreadable } }
+        ownBehind = own
+        data = copy.data
+        reading = copy.sent
+        return .reading
+    }
+
+    /// Puts the copy away: this device shows its own (empty) garage again.
+    func stopReading() {
+        guard reading != nil else { return }
+        data = ownBehind
+        endReading()
+    }
+    private func endReading() {
+        reading = nil
+        ownBehind = GarageData()
+        try? FileManager.default.removeItem(at: readingURL)
+        // What the own garage wanted to save while the copy was on show is saved now.
+        scheduleSave()
+        load()
+    }
+
+    // MARK: Workshops and things to mention
+
+    /// Saves a workshop. With another name than before, the visits written with the old name follow.
+    func saveWorkshop(_ workshop: Workshop, renamedFrom old: String? = nil) -> Bool {
+        let w = stamped(workshop)
+        return change { d in
+            if let old { d = Garage.renamingWorkshop(from: old, to: w.name, in: d, now: w.meta.modifiedAt) }
+            upsert(&d.workshops, w)
+            // Twins (two devices typed the same new name at the same moment) go: this one is the workshop now.
+            Store.removeTwins(of: [w.name, old ?? w.name], keeping: w.id, in: &d, now: w.meta.modifiedAt)
+        }
+    }
+    func removeWorkshop(_ id: String) -> Bool {
+        change { d in
+            guard let i = d.workshops.firstIndex(where: { $0.id == id }) else { return }
+            let now = Date.stamp
+            d.workshops[i].meta.deletedAt = now; d.workshops[i].meta.modifiedAt = now
+            Store.removeTwins(of: [d.workshops[i].name], keeping: id, in: &d, now: now)
+        }
+    }
+    private static func removeTwins(of names: [String], keeping id: String, in d: inout GarageData, now: Date) {
+        let keys = Set(names.map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
+        for i in d.workshops.indices where d.workshops[i].id != id && !d.workshops[i].isRemoved
+            && keys.contains(d.workshops[i].name.trimmingCharacters(in: .whitespaces).lowercased()) {
+            d.workshops[i].meta.deletedAt = now; d.workshops[i].meta.modifiedAt = now
+        }
+    }
+    func saveMention(_ mention: Mention) -> Bool {
+        let m = stamped(mention)
+        return change { upsert(&$0.mentions, m) }
+    }
+    func removeMentions(_ ids: [String]) -> Bool {
+        guard !ids.isEmpty else { return true }
+        return change { d in
+            let now = Date.stamp
+            for i in d.mentions.indices where ids.contains(d.mentions[i].id) && !d.mentions[i].isRemoved {
+                d.mentions[i].meta.deletedAt = now; d.mentions[i].meta.modifiedAt = now
+            }
+        }
+    }
+
     /// Saves a visit. (A paper taken off it keeps its file in the Papers folder: another device, or a safety copy
     /// put back later, may still show it.) With `ticking`, that due item is done: it gets its next date (`nextDay`, else as its rule
     /// gives it), and a tyre change puts that season's set on the vehicle.
-    func saveVisit(_ visit: Visit, ticking itemID: String? = nil, nextDay: String? = nil) -> Bool {
+    /// A workshop's name typed for the first time joins the workshops; `mentioned` are the things to mention that
+    /// were said at this visit: they go.
+    func saveVisit(_ visit: Visit, ticking itemID: String? = nil, nextDay: String? = nil, mentioned: [String] = []) -> Bool {
         let v = stamped(visit)
         return change { d in
             upsert(&d.visits, v)
+            let shop = v.workshop.trimmingCharacters(in: .whitespaces)
+            if !shop.isEmpty, d.workshop(named: shop) == nil { d.workshops.append(Workshop(name: shop, now: v.meta.modifiedAt)) }
+            for i in d.mentions.indices where mentioned.contains(d.mentions[i].id) && !d.mentions[i].isRemoved {
+                d.mentions[i].meta.deletedAt = v.meta.modifiedAt; d.mentions[i].meta.modifiedAt = v.meta.modifiedAt
+            }
             guard let itemID, let i = d.items.firstIndex(where: { $0.id == itemID && !$0.isRemoved }) else { return }
             let item = d.items[i]
             d.items[i] = Garage.done(item, on: v.day, km: v.km, nextDay: nextDay)

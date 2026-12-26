@@ -37,6 +37,8 @@ struct PapersEditor: View {
     @State private var scanning = false
     /// A paper is being read or kept right now: the page holds its Save until it is there.
     @Binding var busy: Bool
+    /// Given: every paper added is also read, and what it says (day, amount, workshop) is handed over.
+    var onRead: ((Invoice.Found) -> Void)?
     @State private var message: String?
     @State private var preview: URL?
 
@@ -72,7 +74,7 @@ struct PapersEditor: View {
                     .buttonStyle(TintButtonStyle(colour: Theme.papers)).accessibilityIdentifier("paper-file")
             }
             .disabled(busy)
-            if busy { Text("Keeping the paper …").font(.footnote).foregroundStyle(.secondary) }
+            if busy { Text(onRead == nil ? "Keeping the paper …" : "Keeping and reading the paper …").font(.footnote).foregroundStyle(.secondary) }
             if let message { Text(message).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("paper-message") }
         }
         .onChange(of: picked) { _, item in
@@ -127,6 +129,10 @@ struct PapersEditor: View {
         }
         message = nil
         papers.append(paper); added.append(paper.file)
+        guard let onRead else { return }
+        let lines = await InvoiceText.lines(bytes, isPDF: ext == "pdf")
+        let found = Invoice.read(lines, known: Garage.workshopRows(store.data).map(\.name))
+        if found.isEmpty { message = "The paper is kept. Nothing on it could be read, so type the visit yourself." } else { onRead(found) }
     }
 
     private func open(_ paper: Paper) {

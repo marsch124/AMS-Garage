@@ -39,15 +39,17 @@ final class StoreSafetyTests: XCTestCase {
     }
 
     func testAFileFromANewerVersionIsKnown() throws {
-        let d = try JSONDecoder.app.decode(GarageData.self, from: Data(#"{"format":2,"visits":[]}"#.utf8))
+        let d = try JSONDecoder.app.decode(GarageData.self, from: Data(#"{"format":99,"visits":[]}"#.utf8))
         XCTAssertTrue(d.isFromNewerVersion)
         XCTAssertFalse(GarageData().isFromNewerVersion)
         XCTAssertTrue(GarageData().holdsNothing)
     }
 
     func testTheSampleSurvivesTheFile() throws {
-        let d = sample()
+        var d = sample()
         let back = try JSONDecoder.app.decode(GarageData.self, from: JSONEncoder.app.encode(d))
+        // The sample uses what 0.2 added, so its file says format 2.
+        d.format = 2
         XCTAssertEqual(back, d)
         XCTAssertTrue(DataGuard.bytesHold(try JSONEncoder.app.encode(d), d))
     }
