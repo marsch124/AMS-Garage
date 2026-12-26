@@ -1,0 +1,12 @@
+*.xcodeproj/
+build/
+.build/
+Core/.build/
+DerivedData/
+.DS_Store
+xcuserdata/
+build-*/
+# His real vehicles, dates and costs never come here.
+garage.json
+garage-local.json
+Papers/

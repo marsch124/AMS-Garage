@@ -1,0 +1,11 @@
+AMS Garage 0.1 — the first version (iPhone and iPad).
+
+1. Add your vehicles: "Add a vehicle", its name, car or motorhome. Each starts with service, inspection, tyres, insurance and tax; a motorhome also with a gas check and a damp check.
+2. Open a vehicle. Tap a row under "Due next" to set its date and how often it comes round.
+3. Tap "Done" on a row: it writes the visit with its cost and sets the next date. You can change that date before you save.
+4. "Add a visit" for anything else, a repair for example. Add the invoice with Scan, Photo or File, and tap it afterwards to read it.
+5. Tyres: add your sets with age and tread. A tyre change marked Done swaps which set is on.
+6. "Cost per year" on the first screen.
+7. Settings: switch on Notices on this iPhone (30 and 7 days before a date) and, if you want, "Due dates in my calendar".
+
+Not checked by me: the scanner and the photo picker on a real iPhone, a notice really arriving, the calendar entries, and iCloud between two real devices.

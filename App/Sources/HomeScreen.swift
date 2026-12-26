@@ -1,0 +1,177 @@
+import SwiftUI
+import GarageCore
+
+/// The first screen: one box per vehicle with its three most urgent things and what it has cost this year.
+struct HomeScreen: View {
+    @EnvironmentObject private var store: Store
+    @EnvironmentObject private var nav: Nav
+    @EnvironmentObject private var reminding: Reminding
+    @Environment(\.colorScheme) private var scheme
+
+    private var year: Int { Int(Day.today.prefix(4)) ?? 0 }
+
+    var body: some View {
+        let vehicles = store.data.liveVehicles
+        Page(maxWidth: 900) {
+            StorageNotices()
+            if vehicles.isEmpty, store.fileState == .looking || store.fileState == .waiting {
+                // A new device that has not heard from iCloud yet: never "nothing here", that would invite a second copy.
+                Card {
+                    HStack(spacing: 8) {
+                        IconBadge(symbol: "icloud.fill", colour: Theme.storage, size: 40)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Looking for your garage in iCloud …").font(.title3.weight(.bold))
+                            Text("Your vehicles show here as soon as iCloud answers.")
+                                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("home-looking")
+                // Still there, in a quiet colour: iCloud may never answer (no internet for days).
+                Button { nav.sheet = .newVehicle } label: { Label("Add a vehicle", systemImage: "plus") }
+                    .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("home-add-vehicle")
+            } else if vehicles.isEmpty {
+                Card {
+                    VStack(alignment: .leading, spacing: Theme.gap) {
+                        HStack(spacing: 8) {
+                            IconBadge(symbol: "car.2.fill", colour: Theme.vehicle(nil), size: 40)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("Nothing in the garage yet").font(.title3.weight(.bold))
+                                Text("Add a car or a motorhome. It starts with the things that come round: service, inspection, tyres, insurance and tax.")
+                                    .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("home-empty")
+                Button { nav.sheet = .newVehicle } label: { Label("Add a vehicle", systemImage: "plus") }
+                    .buttonStyle(MainButtonStyle(colour: Color(hex: Vehicle.colours[0]))).accessibilityIdentifier("home-add-vehicle")
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Theme.gap, alignment: .top)], spacing: Theme.gap) {
+                    ForEach(vehicles) { v in box(v) }
+                }
+                offer
+                Button { nav.sheet = .newVisit(vehicleID: vehicles.count == 1 ? vehicles[0].id : nil, itemID: nil) } label: { Label("Add a visit", systemImage: "plus") }
+                    .buttonStyle(MainButtonStyle(colour: Theme.vehicle(vehicles.first))).accessibilityIdentifier("home-add-visit")
+                HStack(spacing: Theme.gap) {
+                    Button { nav.open(.costs) } label: { Label("Cost per year", systemImage: "chart.bar.fill") }
+                        .buttonStyle(TintButtonStyle(colour: Theme.cost)).accessibilityIdentifier("home-costs")
+                    Button { nav.sheet = .newVehicle } label: { Label("Add a vehicle", systemImage: "plus") }
+                        .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("home-add-vehicle")
+                }
+            }
+        }
+        .navigationTitle("Garage")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { nav.open(.settings) } label: { Label("Settings", systemImage: "gearshape") }
+                    .accessibilityIdentifier("home-settings")
+            }
+        }
+        .screenID("home-screen")
+    }
+
+    /// One vehicle: its name, its cost this year, its three most urgent things.
+    private func box(_ v: Vehicle) -> some View {
+        let colour = Theme.vehicle(v)
+        let rows = Due.rows(store.data, vehicleID: v.id).filter { $0.state.level != .none }
+        let cost = Costs.total(store.data, vehicleID: v.id, year: year)
+        return Button { nav.open(.vehicle(v.id)) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    IconBadge(symbol: v.knownKind.symbol, colour: colour, size: 36)
+                    Text(v.name).font(.title3.weight(.bold)).foregroundStyle(Theme.ink(colour, scheme)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("Cost \(String(year))").font(.footnote).foregroundStyle(.secondary)
+                        Text(Money.text(cost)).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.primary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("home-cost-\(v.id)")
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                if rows.isEmpty {
+                    Divider()
+                    Text("Nothing has a date yet. Open it to set the dates.").font(.subheadline).foregroundStyle(.secondary)
+                        .padding(.vertical, 4).accessibilityIdentifier("home-nodates-\(v.id)")
+                }
+                ForEach(rows.prefix(3)) { row in
+                    Divider()
+                    DueLine(row: row, colour: colour)
+                        .padding(.vertical, 3)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("home-due-\(v.id)-\(row.item.kind)")
+                }
+            }
+            .padding(Theme.inner)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.cardBack, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).strokeBorder(colour.opacity(0.55), lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home-vehicle-\(v.id)")
+    }
+
+    /// Once, on an iPhone: the offer to switch notices on, as soon as something has a date.
+    @ViewBuilder private var offer: some View {
+        if Device.word == "iPhone", !reminding.noticesOn, !reminding.offerClosed, store.data.items.contains(where: { !$0.isRemoved && $0.dueDay != nil }) {
+            Card(wash: Theme.reminders) {
+                VStack(alignment: .leading, spacing: Theme.gap) {
+                    HStack(spacing: 8) {
+                        IconBadge(symbol: "bell.fill", colour: Theme.reminders, size: 34)
+                        Text("Get a notice on this iPhone 30 days and 7 days before a date?").font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: Theme.gap) {
+                        Button { reminding.closeOffer() } label: { Text("Not now") }
+                            .buttonStyle(TintButtonStyle(colour: Theme.reminders)).accessibilityIdentifier("home-notices-no")
+                        Button { Task { await reminding.setNotices(true) } } label: { Text("Switch on") }
+                            .buttonStyle(MainButtonStyle(colour: Theme.reminders)).frame(height: 44).accessibilityIdentifier("home-notices-yes")
+                    }
+                    if let problem = reminding.problem { Text(problem).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                }
+            }
+            .accessibilityIdentifier("home-notices-offer")
+        }
+    }
+}
+
+/// One due thing in a line: its sign, its name, and how it stands (red = late, amber = soon).
+struct DueLine: View {
+    var row: Due.Row
+    var colour: Color
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: row.item.knownKind.symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.ink(colour, scheme))
+                .frame(width: 28).accessibilityHidden(true)
+            Text(row.item.title).font(.body).foregroundStyle(.primary).lineLimit(1)
+            Spacer(minLength: 6)
+            Text(row.state.text).font(.subheadline.weight(row.state.level <= .soon ? .semibold : .regular))
+                .foregroundStyle(Theme.level(row.state.level).map { Theme.ink($0, scheme) } ?? Color.secondary)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+/// What needs saying about saving and iCloud, on top of a page; nothing when all is well.
+struct StorageNotices: View {
+    @EnvironmentObject private var store: Store
+    var body: some View {
+        if let line = store.localProblem { NoticeCard(text: line, alarm: true, id: "notice-local") }
+        if let line = store.saveProblem { NoticeCard(text: "Not sent to iCloud yet: \(line) It is saved on this \(Device.word).", alarm: true, id: "notice-save") }
+        if store.ownCopyUnreadable { NoticeCard(text: "What this \(Device.word) kept for itself could not be read and was set aside. What was typed without iCloud may be missing.", alarm: true, id: "notice-own") }
+        if let line = store.storageNotice {
+            NoticeCard(text: line, alarm: store.fileState == .damaged, id: "notice-storage")
+            if store.fileState == .looking {
+                Button { store.startWithoutWaiting() } label: { Text("Start without waiting") }
+                    .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("notice-start")
+            }
+            if store.fileState == .damaged {
+                Button { store.keepThisDevice() } label: { Text("Go on with what this \(Device.word) has") }
+                    .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("notice-keep")
+            }
+        }
+    }
+}

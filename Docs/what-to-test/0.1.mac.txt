@@ -1,0 +1,9 @@
+AMS Garage 0.1 — the first version (Mac).
+
+Your vehicles, dates and visits come from iCloud and show here by themselves.
+1. Open a vehicle and look at "Due next" and the visits.
+2. Add a visit and attach an invoice with "File" or "Photo" (the Mac has no scanner button).
+3. "Cost per year" shows the bars best on the Mac.
+4. Escape is Cancel on every page with Save.
+
+Not checked by me: iCloud between the Mac and the iPhone, and the calendar entries on the Mac.
