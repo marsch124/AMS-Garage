@@ -128,7 +128,7 @@ struct RootView: View {
                     }
                 }
         }
-        .tint(Theme.vehicle(store.data.liveVehicles.first))
+        .partTint(Theme.vehicle(store.data.liveVehicles.first))
         .notSavedAlert(onSheet: false)
         // A copy to read has no page with Save.
         .sheet(item: Binding(get: { store.isReader ? nil : nav.sheet }, set: { nav.sheet = $0 })) { sheet in

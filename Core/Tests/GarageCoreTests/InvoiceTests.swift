@@ -40,6 +40,31 @@ final class InvoiceTests: XCTestCase {
         XCTAssertEqual(Invoice.read(["Att betala 249:50  14:32"], today: "2026-12-26").cost, 249.5)
     }
 
+    func testAnOwnIconAndColourSurviveTheFileAndTheUsualOneIsNotStored() throws {
+        var f = Fact(label: "Tyre size", value: "x"); XCTAssertEqual(f.look, Look("tire", Paint.brown)); XCTAssertEqual(Fact(label: "Engine oil").look.symbol, "oilcan.fill"); XCTAssertEqual(Look.fact("Toilet").symbol, "tag.fill")
+        // Another device chose meanwhile and this form did not touch the look: the other choice stays.
+        XCTAssertEqual(OwnLook().keeping(OwnLook(icon: "star"), unlessChangedFrom: OwnLook()), OwnLook(icon: "star"))
+        XCTAssertEqual(OwnLook(hue: 3).keeping(OwnLook(icon: "star"), unlessChangedFrom: OwnLook()), OwnLook(icon: "star", hue: 3))
+        f.setLook(f.usualLook); XCTAssertFalse(f.hasOwnLook)
+        // Only the icon chosen: the colour stays the usual one, whatever that becomes.
+        XCTAssertEqual(OwnLook(Look("star", Paint.sky), over: Look("tire", Paint.sky)), OwnLook(icon: "star"))
+        // A vehicle colour 0.2 does not know keeps 0.2 from writing; the first six do not.
+        XCTAssertEqual(GarageData(vehicles: [Vehicle(name: "A", colour: 5)]).neededFormat, 1); XCTAssertEqual(GarageData(vehicles: [Vehicle(name: "A", colour: 9)]).neededFormat, 3)
+        var i = Item(vehicleID: "v", kind: .service); i.setLook(Look("bolt.car.fill", Paint.lime))
+        var d = GarageData(vehicles: [Vehicle(id: "v", name: "Estate", colour: 9)], items: [i])
+        XCTAssertEqual(d.neededFormat, 3)
+        let back = try JSONDecoder.app.decode(GarageData.self, from: JSONEncoder.app.encode(d))
+        XCTAssertEqual(back.items[0].look, Look("bolt.car.fill", Paint.lime)); XCTAssertEqual(back.vehicles[0].look.hue, 9); XCTAssertEqual(back.format, 3)
+        d.items[0].setLook(OwnLook()); XCTAssertEqual(d.neededFormat, 3); d.vehicles[0].colour = 2; XCTAssertEqual(d.neededFormat, 1)
+    }
+
+    func testEverydayWordsFindASymbol() {
+        let names = ["content", "tent.fill", "tire", "fuelpump.fill", "car.fill", "bolt.car.fill"]
+        XCTAssertEqual(SymbolSearch.find("tyre", in: names), ["tire"]); XCTAssertEqual(SymbolSearch.find("petrol", in: names), ["fuelpump.fill"])
+        XCTAssertEqual(SymbolSearch.find("camping", in: names), ["tent.fill"]); XCTAssertEqual(SymbolSearch.find("car", in: names), ["car.fill", "bolt.car.fill"])
+        XCTAssertEqual(SymbolSearch.find("", in: names), names)
+    }
+
     func testNothingReadableGivesNothing() {
         XCTAssertTrue(Invoice.read(["12", "??"], today: "2027-06-01").isEmpty)
         // A day ahead of today is never taken, and a sum before tax is not what was paid.

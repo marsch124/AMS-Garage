@@ -1,0 +1,5 @@
+AMS Garage 0.3: many colours and all icons.
+- Open a vehicle: every thing has its own colour and a large icon.
+- Tap a due thing, then "Icon and colour": pick one of 28 colours, search the icons with a word like tyre, camper or money, Done, Save.
+- In the vehicle card, tap a line's icon to change it.
+- Look at Cost per year, Workshops, Tyres and Settings by day and by night.

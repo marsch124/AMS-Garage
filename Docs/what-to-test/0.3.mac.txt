@@ -1,0 +1,3 @@
+AMS Garage 0.3 on the Mac: many colours and all icons.
+- Click a due thing, then "Icon and colour": pick a colour, search the icons, Done, Save. Escape cancels.
+- Look at every page by day and by night.

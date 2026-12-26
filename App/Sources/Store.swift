@@ -630,9 +630,10 @@ final class Store: ObservableObject {
     private func stamped<T: Record>(_ record: T) -> T { var r = record; r.meta.modifiedAt = .stamp; return r }
 
     /// A new vehicle with the things its kind usually has. Returns its id; nil when refused.
-    func addVehicle(name: String, kind: VehicleKind, plate: String, note: String) -> String? {
+    func addVehicle(name: String, kind: VehicleKind, colour: Int? = nil, icon: String? = nil, plate: String, note: String) -> String? {
         var made = Garage.newVehicle(name: name, kind: kind, in: data)
-        made.vehicle.plate = plate; made.vehicle.note = note
+        made.vehicle.plate = plate; made.vehicle.note = note; made.vehicle.icon = icon
+        if let colour { made.vehicle.colour = colour }
         return change { $0.vehicles.append(made.vehicle); $0.items.append(contentsOf: made.items) } ? made.vehicle.id : nil
     }
     func saveVehicle(_ vehicle: Vehicle) -> Bool {

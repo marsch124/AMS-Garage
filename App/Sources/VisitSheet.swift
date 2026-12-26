@@ -35,6 +35,8 @@ struct VisitSheet: View {
     @State private var found: Invoice.Found?
     /// He chose to type a workshop that is not in the list.
     @State private var typingShop = false
+    /// Chosen by hand; the rest is the usual one.
+    @State private var own = OwnLook()
     /// The things to mention that he ticked as said at this visit.
     @State private var said: Set<String> = []
 
@@ -42,6 +44,8 @@ struct VisitSheet: View {
     private var shops: [String] { Garage.workshopRows(store.data).map(\.name) }
 
     private var item: Item? { itemID.flatMap { store.data.item($0) } }
+    private var usual: Look { kind.look }
+    private var look: Look { own.look(over: usual) }
     private var colour: Color { Theme.vehicle(store.data.vehicle(vehicle)) }
     private var title: String { visitID != nil ? "Visit" : item.map { "Done: \($0.title)" } ?? "New visit" }
     private var kinds: [CostKind] {
@@ -59,21 +63,22 @@ struct VisitSheet: View {
 
     var body: some View {
         NavigationStack {
-            Page {
+            Page(tint: colour) {
                 let vehicles = store.data.liveVehicles
                 if visitID == nil, itemID == nil, vehicles.count > 1 {
                     HStack(spacing: Theme.gap) {
                         ForEach(vehicles) { v in
-                            ChoiceButton(title: v.name, symbol: v.knownKind.symbol, chosen: vehicle == v.id, colour: Theme.vehicle(v), id: "visit-vehicle-\(v.id)") { vehicle = v.id }
+                            ChoiceButton(title: v.name, symbol: Symbols.safe(v.look.symbol, else: v.knownKind.symbol), chosen: vehicle == v.id, colour: Theme.vehicle(v), id: "visit-vehicle-\(v.id)") { vehicle = v.id }
                         }
                     }
                 } else if let v = store.data.vehicle(vehicle) {
                     HStack(spacing: 8) {
-                        IconBadge(symbol: v.knownKind.symbol, colour: colour, size: 30)
+                        IconBadge(symbol: Symbols.safe(v.look.symbol, else: v.knownKind.symbol), colour: colour, size: 34)
                         Text(v.name).font(.headline).foregroundStyle(Theme.ink(colour, scheme))
                     }
                     .padding(.leading, 4)
                 }
+                LookButton(look: Binding(get: { own.look(over: usual) }, set: { own = OwnLook($0, over: usual) }), usual: usual, id: "visit-look")
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         if item == nil {
@@ -84,14 +89,10 @@ struct VisitSheet: View {
                                 }
                                 .accessibilityIdentifier("visit-kind")
                             }
-                            Divider()
                         }
-                        field("What was done", text: $what, prompt: item?.title ?? kind.title, id: "visit-what")
-                        Divider()
-                        DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date).accessibilityIdentifier("visit-day")
-                        Divider()
-                        HStack {
-                            Text("Cost in kr")
+                        field("What was done", text: $what, prompt: item?.title ?? kind.title, id: "visit-what", symbol: "text.alignleft", hue: Paint.orange)
+                        FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.pink)) { DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date).accessibilityIdentifier("visit-day") }
+                        FieldRow(title: "Cost in kr", symbol: "banknote.fill", colour: Theme.cost) {
                             TextField("0", text: $cost).multilineTextAlignment(.trailing).numberPad(decimal: true).macField().accessibilityIdentifier("visit-cost")
                         }
                     }
@@ -99,15 +100,16 @@ struct VisitSheet: View {
                 if let item {
                     Card(wash: Theme.due) {
                         VStack(alignment: .leading, spacing: 4) {
-                            DatePicker("Next \(item.title.lowercased()) due", selection: Binding(get: { next }, set: { next = $0; nextTouched = true }), displayedComponents: .date)
-                                .font(.body.weight(.semibold)).accessibilityIdentifier("visit-next")
+                            FieldRow(title: "", symbol: "calendar.badge.clock", colour: Theme.due) { DatePicker("Next \(item.title.lowercased()) due", selection: Binding(get: { next }, set: { next = $0; nextTouched = true }), displayedComponents: .date)
+                                .font(.body.weight(.semibold)).accessibilityIdentifier("visit-next") }
                             Text(rhythm(item)).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if let off = setComingOff {
                         Card(wash: Theme.tyres) {
                             VStack(alignment: .leading, spacing: 4) {
-                                HStack {
+                                HStack(spacing: 8) {
+                                    IconBadge(symbol: "ruler.fill", colour: Theme.tyres, size: 32)
                                     Text("Tread of the \(off.knownSeason.title.lowercased()) tyres coming off, mm")
                                     TextField("—", text: $tread).multilineTextAlignment(.trailing).numberPad(decimal: true).macField().frame(maxWidth: 80).accessibilityIdentifier("visit-tread")
                                 }
@@ -116,20 +118,16 @@ struct VisitSheet: View {
                         }
                     }
                 }
-                PartHeading(text: "If you want", colour: colour).padding(.top, 4).padding(.leading, 4)
+                PartHeading(text: "If you want", colour: Theme.hue(Paint.violet), symbol: "plus.circle.fill").padding(.top, 4).padding(.leading, 4)
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        HStack {
-                            Text("Km reading")
+                        FieldRow(title: "Km reading", symbol: "road.lanes", colour: Theme.hue(Paint.lime)) {
                             TextField("—", text: $km).multilineTextAlignment(.trailing).numberPad().macField().accessibilityIdentifier("visit-km")
                         }
-                        Divider()
                         if shops.isEmpty || typingShop {
-                            field("Workshop", text: $workshop, prompt: "Where", id: "visit-workshop")
+                            field("Workshop", text: $workshop, prompt: "Where", id: "visit-workshop", symbol: "wrench.adjustable.fill", hue: Paint.sky)
                         } else {
-                            HStack {
-                                Text("Workshop")
-                                Spacer(minLength: 8)
+                            FieldRow(title: "Workshop", symbol: "wrench.adjustable.fill", colour: Theme.workshops) {
                                 Menu {
                                     ForEach(shops, id: \.self) { name in Button(name) { workshop = name } }
                                     Divider()
@@ -146,11 +144,10 @@ struct VisitSheet: View {
                                 .accessibilityIdentifier("visit-workshop-menu")
                             }
                         }
-                        Divider()
-                        TextField("Note", text: $note, axis: .vertical).lineLimit(2...6).macField().accessibilityIdentifier("visit-note")
+                        FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.gold)) { TextField("Note", text: $note, axis: .vertical).lineLimit(2...6).macField().accessibilityIdentifier("visit-note") }
                     }
                 }
-                PartHeading(text: "Invoice or paper", colour: Theme.papers).padding(.top, 4).padding(.leading, 4)
+                PartHeading(text: "Invoice or paper", colour: Theme.papers, symbol: "doc.text.fill").padding(.top, 4).padding(.leading, 4)
                 Card { PapersEditor(papers: $papers, added: $added, busy: $keeping, onRead: { found = $0 }) }
                 if let found {
                     Card(wash: Theme.papers) {
@@ -169,20 +166,21 @@ struct VisitSheet: View {
                                 Button { self.found = nil } label: { Text("Not right") }
                                     .buttonStyle(TintButtonStyle(colour: Theme.papers)).accessibilityIdentifier("visit-found-no")
                                 Button { fill(found) } label: { Text("Fill in") }
-                                    .buttonStyle(MainButtonStyle(colour: Theme.papers)).frame(height: 44).accessibilityIdentifier("visit-found-fill")
+                                    .buttonStyle(FullButtonStyle(colour: Theme.papers)).accessibilityIdentifier("visit-found-fill")
                             }
                         }
                     }
                     .screenID("visit-found")
                 }
                 if !mentions.isEmpty {
-                    PartHeading(text: "To mention at this visit", colour: Theme.due).padding(.top, 4).padding(.leading, 4)
+                    PartHeading(text: "To mention at this visit", colour: Theme.mentions, symbol: "text.bubble.fill").padding(.top, 4).padding(.leading, 4)
                     VStack(spacing: 0) {
                         ForEach(mentions) { m in
                             Button { if said.contains(m.id) { said.remove(m.id) } else { said.insert(m.id) } } label: {
                                 HStack(spacing: 8) {
-                                    Image(systemName: said.contains(m.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 22, weight: .semibold))
-                                        .foregroundStyle(Theme.ink(Theme.due, scheme)).frame(width: 28)
+                                    Image(systemName: said.contains(m.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 26, weight: .semibold))
+                                        .foregroundStyle(Theme.ink(Theme.mentions, scheme)).frame(width: 32)
+                                    IconBadge(symbol: Symbols.safe(m.look.symbol, else: m.usualLook.symbol), colour: Color(hex: m.look.hex), size: 32)
                                     Text(m.text).font(.body).foregroundStyle(.primary).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                 }
@@ -203,7 +201,7 @@ struct VisitSheet: View {
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("visit-problem")
                 }
                 Button { save() } label: { Label(item == nil ? "Save visit" : "Done", systemImage: "checkmark") }
-                    .buttonStyle(MainButtonStyle(colour: colour)).disabled(keeping).accessibilityIdentifier("visit-save-bottom")
+                    .buttonStyle(MainButtonStyle(colour: Theme.visits)).disabled(keeping).accessibilityIdentifier("visit-save-bottom")
                 if visitID != nil {
                     Button { removing = true } label: { Text("Remove this visit").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warn).frame(maxWidth: .infinity, minHeight: 40) }
                         .buttonStyle(.plain).accessibilityIdentifier("visit-remove")
@@ -221,7 +219,7 @@ struct VisitSheet: View {
                 }
             }
         }
-        .tint(colour)
+        .partTint(colour)
         .macSheet(height: 700)
         .notSavedAlert()
         .interactiveDismissDisabled(!added.isEmpty || keeping)
@@ -237,9 +235,8 @@ struct VisitSheet: View {
         }
     }
 
-    private func field(_ title: String, text: Binding<String>, prompt: String, id: String) -> some View {
-        HStack {
-            Text(title)
+    private func field(_ title: String, text: Binding<String>, prompt: String, id: String, symbol: String, hue: Int) -> some View {
+        FieldRow(title: title, symbol: symbol, colour: Theme.hue(hue)) {
             TextField(prompt, text: text).multilineTextAlignment(.trailing).macField().accessibilityIdentifier(id)
         }
     }
@@ -273,10 +270,13 @@ struct VisitSheet: View {
             original = v
             vehicle = v.vehicleID; kind = v.knownKind; what = v.what; day = Day.date(v.day) ?? Date()
             cost = v.cost.map { Money.text($0).replacingOccurrences(of: " kr", with: "") } ?? ""
-            km = v.km.map(String.init) ?? ""; workshop = v.workshop; note = v.note; papers = v.papers
+            km = v.km.map(String.init) ?? ""; workshop = v.workshop; note = v.note; papers = v.papers; own = OwnLook(of: v)
         } else {
             vehicle = item?.vehicleID ?? vehicleID ?? store.data.liveVehicles.first?.id ?? ""
-            if let item { kind = item.knownKind.cost; what = item.title }
+            if let item {
+                kind = item.knownKind.cost; what = item.title
+                own = OwnLook(of: item)     // the look he gave the due thing goes along
+            }
             setNext()
             // Pictures and screen tests: what a read invoice looks like (invented).
             if store.isTestRun, ProcessInfo.processInfo.arguments.contains("-foundInvoice") {
@@ -305,11 +305,12 @@ struct VisitSheet: View {
         if !typedKm.isEmpty, reading == nil { problem = "Type the km reading as a whole number, like 142 000."; return }
         let mm = Double(typedTread.replacingOccurrences(of: ",", with: "."))
         if !typedTread.isEmpty, mm.map({ !TyreSet.tread.contains($0) }) ?? true { problem = "Tread must be between 0 and 20 mm."; return }
-        var v = original ?? Visit(vehicleID: vehicle, day: Day.text(day), kind: kind)
+        var v = original.flatMap { store.data.visit($0.id) } ?? original ?? Visit(vehicleID: vehicle, day: Day.text(day), kind: kind)
         v.vehicleID = vehicle; v.day = Day.text(day); v.kind = kind.rawValue
         v.what = what.trimmingCharacters(in: .whitespacesAndNewlines); v.cost = amount; v.km = reading
         v.workshop = workshop.trimmingCharacters(in: .whitespacesAndNewlines); v.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         v.papers = papers
+        v.setLook(original.map { own.keeping(OwnLook(of: v), unlessChangedFrom: OwnLook(of: $0)) } ?? own)
         if original == nil { v.itemID = item?.id }
         // The tread of the set coming off is written before the change swaps the sets.
         if let mm, var off = setComingOff {

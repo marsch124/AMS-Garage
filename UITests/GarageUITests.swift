@@ -25,7 +25,9 @@ final class GarageUITests: XCTestCase {
         el(app, "visit-save").tap()
         XCTAssertTrue(el(app, "mention-row-mention-2").waitForExistence(timeout: 5))
         XCTAssertFalse(el(app, "mention-row-mention-1").exists, "what was mentioned left the list")
-        XCTAssertTrue(el(app, "card-line-Tyre size").exists)
+        // The card's tiles are made when they come into view (0.3).
+        for _ in 0..<3 where !el(app, "card-line-Tyre size").exists { app.swipeUp() }
+        XCTAssertTrue(el(app, "card-line-Tyre size").waitForExistence(timeout: 5))
         app.terminate()
 
         let shops = launch(["-open", "workshops"])
@@ -33,6 +35,23 @@ final class GarageUITests: XCTestCase {
         XCTAssertTrue(el(shops, "workshop-call-North Garage").exists)
         XCTAssertTrue(el(shops, "workshop-row-Tyre Corner").exists, "a name that only stands in a visit is listed too")
         XCTAssertFalse(el(shops, "workshop-call-Tyre Corner").exists)
+    }
+
+    /// 0.3: all icons with a search by everyday words; what is chosen shows on the form and is saved.
+    func testAnIconIsFoundByAnEverydayWordAndSaved() {
+        let app = launch(["-open", "vehicle", "-sheet", "item"])
+        XCTAssertTrue(el(app, "item-look").waitForExistence(timeout: 20))
+        el(app, "item-look").tap()
+        XCTAssertTrue(el(app, "look-search").waitForExistence(timeout: 5))
+        el(app, "look-colour-9").tap()
+        el(app, "look-search").tap(); el(app, "look-search").typeText("petrol")
+        XCTAssertTrue(el(app, "look-icon-fuelpump.circle").waitForExistence(timeout: 10))
+        el(app, "look-icon-fuelpump.circle").tap()
+        XCTAssertEqual(el(app, "look-name").label, "fuelpump.circle")
+        el(app, "look-done").tap()
+        el(app, "item-save").tap()
+        XCTAssertTrue(el(app, "vehicle-screen").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.alerts["Not saved"].exists)
     }
 
     /// 0.2: a copy to read shows everything and offers nothing that changes it.
@@ -173,5 +192,29 @@ final class GarageUITests: XCTestCase {
         remove.tap()
         XCTAssertTrue(el(app, "home-empty").waitForExistence(timeout: 5), "back to an empty garage")
         #endif
+    }
+
+    /// Pictures of the real pages, each taken once the page is there. Only when TEST_RUNNER_PICTURES names a folder.
+    func testPictures() throws {
+        guard let folder = ProcessInfo.processInfo.environment["PICTURES"] else { throw XCTSkip("no folder given") }
+        let car = ["-open", "vehicle"], day = ["-look", "light"], night = ["-look", "dark"]
+        let pages: [(String, [String], String)] = [
+            ("01-home", day, "home-add-visit"), ("02-vehicle-night", night + car, "due-done-service"),
+            ("03-visit", day + car + ["-sheet", "visit", "-foundInvoice"], "visit-found-fill"), ("04-card", day + car + ["-sheet", "card"], "card-add"),
+            ("05-icons", day + car + ["-sheet", "item", "-look-open", "yes"], "look-icon-car.fill"), ("06-icons-night", night + car + ["-sheet", "item", "-look-open", "yes"], "look-icon-car.fill"),
+            ("07-costs", day + ["-open", "costs"], "costs-chart"), ("08-workshops", day + ["-open", "workshops"], "workshops-add"),
+            ("09-tyres", night + ["-open", "tyres"], "tyres-add"), ("10-item", day + car + ["-sheet", "item"], "item-look"),
+            ("11-vehicle-form", day + ["-sheet", "vehicle"], "vehicle-look"), ("12-settings", day + ["-open", "settings"], "settings-guide"),
+        ]
+        for (name, args, id) in pages {
+            let app = launch(args)
+            XCTAssertTrue(el(app, id).waitForExistence(timeout: 30), name)
+            Thread.sleep(forTimeInterval: 1)
+            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder + "/" + name + ".png"))
+        }
+        let v = launch(day + car)
+        XCTAssertTrue(el(v, "vehicle-screen").waitForExistence(timeout: 30))
+        v.swipeUp(); Thread.sleep(forTimeInterval: 1)
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder + "/13-vehicle-below.png"))
     }
 }

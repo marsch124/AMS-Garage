@@ -7,7 +7,7 @@ struct GuideView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Page {
+        Page(tint: Theme.hue(Paint.orange)) {
             Text("The app in a minute: each part in a few short lines.")
                 .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 4)
                 .accessibilityIdentifier("guide-screen")
@@ -31,7 +31,7 @@ struct GuideView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("guide-part-\(part.id)")
             }
-            PartHeading(text: "Signs in this app", colour: Theme.storage).padding(.top, 6).padding(.leading, 4)
+            PartHeading(text: "Signs in this app", colour: Theme.hue(Paint.violet), symbol: "signpost.right.fill").padding(.top, 6).padding(.leading, 4)
             VStack(spacing: 0) {
                 ForEach(Guide.signs) { sign in
                     HStack(spacing: 10) {
@@ -61,20 +61,19 @@ struct WhatsNewView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Page {
+        Page(tint: Theme.hue(Paint.yellow)) {
             ForEach(ChangeLog.entries) { entry in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        IconBadge(symbol: "sparkles", colour: Theme.storage, size: 36)
+                        IconBadge(symbol: "sparkles", colour: Theme.hue(Paint.spread(entry.version)), size: 40)
                         VStack(alignment: .leading, spacing: 0) {
                             Text("Version \(entry.version)").font(.headline)
                             Text(entry.date).font(.footnote).foregroundStyle(.secondary)
                         }
                     }
-                    // One colour for all three: green, orange and blue mean parts of the app.
-                    group("New", entry.new, Theme.storage)
-                    group("Changed", entry.changed, Theme.storage)
-                    group("Fixed", entry.fixed, Theme.storage)
+                    group("New", entry.new, Theme.hue(Paint.green), "plus.circle.fill")
+                    group("Changed", entry.changed, Theme.hue(Paint.blue), "arrow.left.arrow.right.circle.fill")
+                    group("Fixed", entry.fixed, Theme.hue(Paint.orange), "bandage.fill")
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,9 +86,9 @@ struct WhatsNewView: View {
         .inlineTitle()
     }
 
-    @ViewBuilder private func group(_ title: String, _ items: [String], _ colour: Color) -> some View {
+    @ViewBuilder private func group(_ title: String, _ items: [String], _ colour: Color, _ symbol: String) -> some View {
         if !items.isEmpty {
-            PartHeading(text: title, colour: colour).padding(.top, 4)
+            PartHeading(text: title, colour: colour, symbol: symbol).padding(.top, 4)
             ForEach(Array(items.enumerated()), id: \.offset) { _, text in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Circle().fill(Theme.ink(colour, scheme)).frame(width: 5, height: 5).offset(y: -2).accessibilityHidden(true)

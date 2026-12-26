@@ -13,6 +13,28 @@ public struct ChangeEntry: Sendable, Equatable, Identifiable {
 
 public enum ChangeLog {
     public static let entries: [ChangeEntry] = [
+        ChangeEntry(version: "0.3", date: "26 Dec 2026", new: [
+            "Icon and colour: every vehicle, due thing, visit, workshop, set of tyres and thing to mention has a button \"Icon and colour\" on top of its form. In the vehicle card you tap a line's icon.",
+            "Nearly 7 700 icons to choose from: all of Apple's SF Symbols, except the marks Apple keeps for its own products. The ones a garage needs come first.",
+            "Search the icons with everyday words, such as tyre, camper, petrol, winter, key or money.",
+            "28 colours to choose from; before there were 6, and only for vehicles.",
+            "\"Usual\" puts back the usual icon and colour. A vehicle goes back to the colour it had when you opened its form.",
+            "A visit written with Done takes over the icon and colour you gave the due thing.",
+        ], changed: [
+            "The look of the whole app: every part, field, line and button now has a colour of its own, and pages are lightly tinted.",
+            "A vehicle's box opens with a band in the vehicle's full colour. Each due thing has a large icon in its own colour, and its date stands in a coloured pill: red is late, amber is soon.",
+            "Every line of a form has a large icon in its own colour: day, cost, km, workshop, note and the rest.",
+            "The vehicle card shows as coloured tiles beside each other; tyre size, pressure, oil, wipers, bulbs and fuel each find their own icon and colour, also in lines you add yourself.",
+            "Cost per year: every kind has a slim bar beside its amount, so you see at once what was the most. The bars name the kinds, so the small list under the chart is gone.",
+            "Settings: each part has its own colour instead of grey, with shorter texts.",
+            "Workshops and things to mention come in 12 colours. \"Call\" and \"On now\" are green.",
+            "Once you choose an icon or colour, or have more than six vehicles, a device still on an older version shows your garage but saves nothing until it is updated.",
+        ], fixed: [
+            "What's new for 0.2 said that a device on 0.1 saves nothing after the first save with 0.2. That starts only when a workshop, something to mention or a vehicle card exists.",
+            "The tyre line on a vehicle's page now says which set its warning is about. Before it could say \"Winter tyres on now\" and below it the age of the summer tyres.",
+            "A visit with a long workshop name shows its km in full.",
+            "An icon or colour chosen on another device while a form was open here is no longer undone by Save.",
+        ]),
         ChangeEntry(version: "0.2", date: "26 Dec 2026", new: [
             "Read the invoice: when you add a paper to a visit with Scan, Photo or File, the app reads it and shows the day, the amount to pay and the workshop it found. \"Fill in\" puts them into the visit, \"Not right\" leaves the visit as it is. The reading happens on your device.",
             "Workshops: a new page from the first screen. Each workshop has its name, phone number and a note, and shows how many visits it had and when the last one was. \"Call\" rings it.",
@@ -24,7 +46,7 @@ public enum ChangeLog {
             "How it works has three new parts (Workshops, Card and things to mention, A copy to read) and six new signs.",
         ], changed: [
             "The first screen: \"Workshops\" stands beside \"Cost per year\"; \"Add a vehicle\" moved one row down.",
-            "This version stores more than 0.1. Once one device has saved with 0.2, a device still on 0.1 shows your garage but saves nothing until it is updated.",
+            "This version stores more than 0.1. Once a workshop, something to mention or a vehicle card exists, a device still on 0.1 shows your garage but saves nothing until it is updated.",
         ], fixed: []),
         ChangeEntry(version: "0.1", date: "26 Dec 2026", new: [
             "The first version. AMS Garage keeps the upkeep of your vehicles in one place: what is due next, what was done, and what a year cost.",

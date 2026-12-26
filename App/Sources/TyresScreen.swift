@@ -10,7 +10,7 @@ struct TyresScreen: View {
 
     var body: some View {
         let sets = store.data.tyreSets(of: vehicleID)
-        Page {
+        Page(tint: Theme.tyres) {
             ForEach(sets) { row($0) }
             if sets.isEmpty {
                 Card {
@@ -29,23 +29,24 @@ struct TyresScreen: View {
         }
         .navigationTitle("Tyres")
         .inlineTitle()
-        .tint(Theme.tyres)
+        .partTint(Theme.tyres)
         .screenID("tyres-screen")
     }
 
     private func row(_ set: TyreSet) -> some View {
         let verdict = Tyres.verdict(set)
         let facts = facts(set)
+        let look = set.look, colour = Color(hex: look.hex)
         return Button { nav.sheet = .editTyreSet(set.id) } label: {
-            Card {
+            Card(wash: colour) {
                 HStack(spacing: 8) {
-                    IconBadge(symbol: set.knownSeason.symbol, colour: Theme.tyres)
+                    IconBadge(symbol: Symbols.safe(look.symbol, else: set.usualLook.symbol), colour: colour, size: 48)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(set.title).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                        Text(set.title).font(.headline).foregroundStyle(Theme.ink(colour, scheme))
                         if set.isOn {
-                            Text("On now").font(.footnote.weight(.bold)).foregroundStyle(.white)
+                            Text("On now").font(.footnote.weight(.bold)).foregroundStyle(Theme.on(Theme.cost))
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(Theme.tyres, in: Capsule())
+                                .background(Theme.cost, in: Capsule())
                                 .accessibilityIdentifier("tyres-on-\(set.id)")
                         } else {
                             Text(whereabouts(set)).font(.subheadline).foregroundStyle(.secondary)
@@ -113,9 +114,12 @@ struct TyreSheet: View {
     @State private var place = TyrePlace.home
     @State private var placeName = ""
     @State private var cost = ""
+    /// Chosen by hand; the rest is the usual one.
+    @State private var own = OwnLook()
     @State private var ready = false
     @State private var asking = false
 
+    private var look: Look { own.look(over: season.look) }
     private var treadText: String { tread.trimmingCharacters(in: .whitespaces) }
     private var treadValue: Double? {
         guard let v = Double(treadText.replacingOccurrences(of: ",", with: ".")), TyreSet.tread.contains(v) else { return nil }
@@ -128,58 +132,59 @@ struct TyreSheet: View {
 
     var body: some View {
         NavigationStack {
-            Page {
+            Page(tint: Color(hex: look.hex)) {
+                LookButton(look: Binding(get: { look }, set: { own = OwnLook($0, over: season.look) }), usual: season.look, id: "tyre-look")
                 Card {
                     HStack(spacing: Theme.gap) {
                         ForEach(TyreSeason.allCases) { s in
-                            ChoiceButton(title: s.title, symbol: s.symbol, chosen: season == s, colour: Theme.tyres,
+                            ChoiceButton(title: s.title, symbol: s.symbol, chosen: season == s, colour: Color(hex: s.look.hex),
                                          id: "tyre-season-\(s.rawValue)") { season = s }
                         }
                     }
                 }
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        field("Make and model", $name, "tyre-name")
+                        field("Make and model", $name, "tyre-name", "textformat", Paint.orange)
                         if season == .winter {
-                            Toggle("Studded", isOn: $studded).accessibilityIdentifier("tyre-studded")
+                            FieldRow(title: "", symbol: "circle.hexagongrid.fill", colour: Theme.hue(Paint.graphite)) { Toggle("Studded", isOn: $studded).accessibilityIdentifier("tyre-studded") }
                         }
                     }
                 }
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        Toggle("Bought on a known day", isOn: $knowsBought).accessibilityIdentifier("tyre-bought-known")
+                        FieldRow(title: "", symbol: "cart.fill", colour: Theme.hue(Paint.pink)) { Toggle("Bought on a known day", isOn: $knowsBought).accessibilityIdentifier("tyre-bought-known") }
                         if knowsBought {
-                            DatePicker("Bought", selection: $bought, in: ...Date(), displayedComponents: .date)
-                                .accessibilityIdentifier("tyre-bought")
+                            FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.magenta)) { DatePicker("Bought", selection: $bought, in: ...Date(), displayedComponents: .date)
+                                .accessibilityIdentifier("tyre-bought") }
                         }
                     }
                 }
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        field("Tread, mm", $tread, "tyre-tread").numberPad(decimal: true)
+                        field("Tread, mm", $tread, "tyre-tread", "ruler.fill", Paint.green).numberPad(decimal: true)
                         if treadWrong {
                             Text("Tread must be between 0 and 20 mm.").font(.subheadline).foregroundStyle(Theme.warn)
                                 .accessibilityIdentifier("tyre-tread-wrong")
                         }
                         if !treadText.isEmpty {
-                            DatePicker("Measured on", selection: $measured, in: ...Date(), displayedComponents: .date)
-                                .accessibilityIdentifier("tyre-measured")
+                            FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.orange)) { DatePicker("Measured on", selection: $measured, in: ...Date(), displayedComponents: .date)
+                                .accessibilityIdentifier("tyre-measured") }
                         }
                     }
                 }
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        Toggle("On the vehicle now", isOn: $isOn).accessibilityIdentifier("tyre-on")
+                        FieldRow(title: "", symbol: "car.fill", colour: Theme.hue(Paint.blue)) { Toggle("On the vehicle now", isOn: $isOn).accessibilityIdentifier("tyre-on") }
                         if !isOn {
                             HStack(spacing: Theme.gap) {
                                 ForEach(TyrePlace.allCases) { p in
                                     ChoiceButton(title: p.title, symbol: p == .home ? "house.fill" : "building.2.fill", chosen: place == p,
-                                                 colour: Theme.tyres, id: "tyre-place-\(p.rawValue)") { place = p }
+                                                 colour: p == .home ? Theme.hue(Paint.violet) : Theme.hue(Paint.sky), id: "tyre-place-\(p.rawValue)") { place = p }
                                 }
                             }
                             if place == .hotel {
-                                field("Tyre hotel", $placeName, "tyre-hotel-name")
-                                field("Cost a year, kr", $cost, "tyre-hotel-cost").numberPad(decimal: true)
+                                field("Tyre hotel", $placeName, "tyre-hotel-name", "building.2.fill", Paint.sky)
+                                field("Cost a year, kr", $cost, "tyre-hotel-cost", "banknote.fill", Paint.green).numberPad(decimal: true)
                                 if costWrong {
                                     Text("Type the cost as a number.").font(.subheadline).foregroundStyle(Theme.warn)
                                         .accessibilityIdentifier("tyre-cost-wrong")
@@ -215,16 +220,15 @@ struct TyreSheet: View {
                 }
             }
         }
-        .tint(Theme.tyres)
+        .partTint(Theme.tyres)
         .macSheet()
         .notSavedAlert()
         .onAppear { load() }
     }
 
     /// The figure always stands next to its name, also once something is typed.
-    private func field(_ title: String, _ text: Binding<String>, _ id: String) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
+    private func field(_ title: String, _ text: Binding<String>, _ id: String, _ symbol: String, _ hue: Int) -> some View {
+        FieldRow(title: title, symbol: symbol, colour: Theme.hue(hue)) {
             TextField("—", text: text)
                 .multilineTextAlignment(.trailing)
                 #if os(macOS)
@@ -243,6 +247,7 @@ struct TyreSheet: View {
         original = set
         season = set.knownSeason
         name = set.name
+        own = OwnLook(of: set)
         studded = set.studded
         if let d = set.boughtDay.flatMap({ Day.date($0) }) { knowsBought = true; bought = d }
         if let mm = set.treadMm { tread = Tyres.mmText(mm) }
@@ -256,8 +261,10 @@ struct TyreSheet: View {
     private func save() {
         Keyboard.endEditing()
         guard !treadWrong, !costWrong, let owner = original?.vehicleID ?? vehicleID else { return }
-        var set = original ?? TyreSet(vehicleID: owner, season: season)
+        var set = original.flatMap { store.data.tyreSet($0.id) } ?? original ?? TyreSet(vehicleID: owner, season: season)
+        let chosen = original.map { own.keeping(OwnLook(of: set), unlessChangedFrom: OwnLook(of: $0)) } ?? own
         set.season = season.rawValue
+        set.setLook(chosen)
         set.name = name.trimmingCharacters(in: .whitespaces)
         set.studded = season == .winter && studded
         set.boughtDay = knowsBought ? Day.text(bought) : nil

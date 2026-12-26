@@ -13,9 +13,9 @@ struct NavRow: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Card {
+            Card(wash: colour) {
                 HStack(spacing: 8) {
-                    IconBadge(symbol: symbol, colour: colour, size: 34)
+                    IconBadge(symbol: symbol, colour: colour, size: 38)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(title).font(.body.weight(.semibold)).foregroundStyle(.primary)
                         if let sub { Text(sub).font(.subheadline).foregroundStyle(.secondary) }
@@ -30,7 +30,7 @@ struct NavRow: View {
     }
 }
 
-/// Settings: reminders (plum), iCloud and safety copies (grey-blue), How it works, What's new, the version.
+/// Settings: every part in its own strong colour. Reminders, iCloud, safety copies, a copy to read, the guide, the version.
 struct SettingsScreen: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var nav: Nav
@@ -39,11 +39,11 @@ struct SettingsScreen: View {
     @State private var putAway = false
 
     var body: some View {
-        Page {
+        Page(tint: Theme.hue(Paint.indigo)) {
           if let sent = store.reading {
-            Card(wash: Theme.storage) {
+            Card(wash: Theme.copy) {
                 HStack(spacing: 8) {
-                    IconBadge(symbol: "eye.fill", colour: Theme.storage, size: 34)
+                    IconBadge(symbol: "eye.fill", colour: Theme.copy, size: 34)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("A copy to read").font(.body.weight(.semibold))
                         Text("As it was on \(sent.formatted(date: .abbreviated, time: .shortened)). A newer copy takes its place when you open it.")
@@ -52,14 +52,14 @@ struct SettingsScreen: View {
                 }
             }
             .accessibilityIdentifier("settings-reading")
-            Button { putAway = true } label: { Text("Put this copy away") }
-                .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("settings-stop-reading")
+            Button { putAway = true } label: { Label("Put this copy away", systemImage: "archivebox.fill") }
+                .buttonStyle(FullButtonStyle(colour: Theme.copy)).accessibilityIdentifier("settings-stop-reading")
           } else {
-            PartHeading(text: "Reminders on this \(Device.word)", colour: Theme.reminders).padding(.leading, 4)
-            Card {
+            PartHeading(text: "Reminders on this \(Device.word)", colour: Theme.reminders, symbol: "bell.fill").padding(.leading, 4)
+            Card(wash: Theme.reminders) {
                 VStack(alignment: .leading, spacing: Theme.gap) {
                     HStack(spacing: 8) {
-                        IconBadge(symbol: "bell.fill", colour: Theme.reminders, size: 34)
+                        IconBadge(symbol: "bell.fill", colour: Theme.reminders, size: 38)
                         Toggle(isOn: Binding(get: { reminding.noticesOn }, set: { on in Task { await reminding.setNotices(on) } })) {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("Notices").font(.body.weight(.semibold))
@@ -68,13 +68,12 @@ struct SettingsScreen: View {
                         }
                         .accessibilityIdentifier("settings-notices")
                     }
-                    Divider()
                     HStack(spacing: 8) {
-                        IconBadge(symbol: "calendar", colour: Theme.reminders, size: 34)
+                        IconBadge(symbol: "calendar", colour: Theme.hue(Paint.orange), size: 38)
                         Toggle(isOn: Binding(get: { reminding.calendarOn }, set: { on in Task { await reminding.setCalendar(on) } })) {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("Due dates in my calendar").font(.body.weight(.semibold))
-                                Text("One entry per due date, in your usual calendar. Switching it off takes them out again.").font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text("One entry per due date. Off takes them out again.").font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .accessibilityIdentifier("settings-calendar")
@@ -86,14 +85,14 @@ struct SettingsScreen: View {
                 }
             }
             .tint(Theme.reminders)
-            Text("Each one is for this device only. Switch it on on one device, or you are reminded twice.")
+            Text("Switch each on on one device only, or you are reminded twice.")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4).fixedSize(horizontal: false, vertical: true)
 
-            PartHeading(text: "iCloud", colour: Theme.storage).padding(.top, 4).padding(.leading, 4)
-            Card {
+            PartHeading(text: "iCloud", colour: Theme.storage, symbol: "icloud.fill").padding(.top, 4).padding(.leading, 4)
+            Card(wash: Theme.storage) {
                 VStack(alignment: .leading, spacing: Theme.gap) {
                     HStack(spacing: 8) {
-                        IconBadge(symbol: "icloud.fill", colour: Theme.storage, size: 34)
+                        IconBadge(symbol: "icloud.fill", colour: Theme.storage, size: 38)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(store.cloudLine).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("settings-cloud")
@@ -106,36 +105,36 @@ struct SettingsScreen: View {
                         }
                     }
                     Button { store.syncNow() } label: { Label(store.syncing ? "Syncing…" : "Sync now", systemImage: "arrow.triangle.2.circlepath") }
-                        .buttonStyle(TintButtonStyle(colour: Theme.storage)).accessibilityIdentifier("settings-sync")
+                        .buttonStyle(FullButtonStyle(colour: Theme.storage)).accessibilityIdentifier("settings-sync")
                 }
             }
-            NavRow(symbol: "lifepreserver.fill", colour: Theme.storage, title: "Safety copies (\(store.safetyCopies.count))",
+            NavRow(symbol: "lifepreserver.fill", colour: Theme.safety, title: "Safety copies (\(store.safetyCopies.count))",
                    sub: "One a day; put one back when something went wrong", id: "settings-copies") { nav.open(.copies) }
 
-            PartHeading(text: "For someone else", colour: Theme.storage).padding(.top, 4).padding(.leading, 4)
-            Card {
+            PartHeading(text: "For someone else", colour: Theme.copy, symbol: "person.2.fill").padding(.top, 4).padding(.leading, 4)
+            Card(wash: Theme.copy) {
                 VStack(alignment: .leading, spacing: Theme.gap) {
                     HStack(spacing: 8) {
-                        IconBadge(symbol: "eye.fill", colour: Theme.storage, size: 34)
+                        IconBadge(symbol: "eye.fill", colour: Theme.copy, size: 38)
                         VStack(alignment: .leading, spacing: 0) {
                             Text("A copy to read").font(.body.weight(.semibold))
-                            Text("For someone who shall see the garage but not change it. They open the file with Garage on their iPhone. Papers are not in it. Send it again after changes.")
+                            Text("They open it with Garage and see everything but the papers; nothing can be changed. Send it again after changes.")
                                 .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     ShareLink(item: CopyToRead(data: store.data), preview: SharePreview("Garage copy to read")) {
                         Label("Send a copy to read", systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(TintButtonStyle(colour: Theme.storage))
+                    .buttonStyle(FullButtonStyle(colour: Theme.copy))
                     .disabled(store.data.liveVehicles.isEmpty)
                     .accessibilityIdentifier("settings-send-copy")
                 }
             }
           }
 
-            PartHeading(text: "About", colour: Theme.storage).padding(.top, 4).padding(.leading, 4)
-            NavRow(symbol: "book.fill", colour: Theme.storage, title: "How it works", sub: "The app in a minute, and Signs in this app", id: "settings-guide") { nav.open(.guide) }
-            NavRow(symbol: "sparkles", colour: Theme.storage, title: "What's new", sub: "Every version, newest first", id: "settings-whatsnew") { nav.open(.whatsNew) }
+            PartHeading(text: "About", colour: Theme.hue(Paint.orange), symbol: "info.circle.fill").padding(.top, 4).padding(.leading, 4)
+            NavRow(symbol: "book.fill", colour: Theme.hue(Paint.orange), title: "How it works", sub: "The app in a minute, and Signs in this app", id: "settings-guide") { nav.open(.guide) }
+            NavRow(symbol: "sparkles", colour: Theme.hue(Paint.yellow), title: "What's new", sub: "Every version, newest first", id: "settings-whatsnew") { nav.open(.whatsNew) }
             Text("AMS Garage \(AppVersion.text)").font(.footnote).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center).padding(.top, 6)
                 .accessibilityIdentifier("settings-version")
@@ -180,20 +179,20 @@ struct SafetyCopiesScreen: View {
     @State private var again = 0
 
     var body: some View {
-        Page {
+        Page(tint: Theme.safety) {
             Button { note = store.writeCopy(named: "Copy") ? "A copy was made and checked." : "The copy could not be made." } label: {
                 Label("Make a copy now", systemImage: "plus")
             }
-            .buttonStyle(MainButtonStyle(colour: Theme.storage)).accessibilityIdentifier("copies-make")
+            .buttonStyle(MainButtonStyle(colour: Theme.safety)).accessibilityIdentifier("copies-make")
             if !note.isEmpty { Text(note).font(.subheadline).foregroundStyle(.secondary).padding(.leading, 4).accessibilityIdentifier("copies-note") }
-            PartHeading(text: "Put back", colour: Theme.storage).padding(.top, 4).padding(.leading, 4)
+            PartHeading(text: "Put back", colour: Theme.safety).padding(.top, 4).padding(.leading, 4)
             Text("Tap a copy to put everything back as it was then. A copy of how it is now is kept first.")
                 .font(.footnote).foregroundStyle(.secondary).padding(.leading, 4).fixedSize(horizontal: false, vertical: true)
             ForEach(store.safetyCopies, id: \.self) { url in
                 Button { restoreURL = url } label: {
-                    Card {
+                    Card(wash: Theme.hue(Paint.spread(url.lastPathComponent))) {
                         HStack(spacing: 8) {
-                            IconBadge(symbol: "lifepreserver.fill", colour: Theme.storage, size: 30)
+                            IconBadge(symbol: "lifepreserver.fill", colour: Theme.hue(Paint.spread(url.lastPathComponent)), size: 38)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(url.deletingPathExtension().lastPathComponent).font(.body.weight(.semibold)).foregroundStyle(.primary)
                                 switch holds[url] {
@@ -215,7 +214,7 @@ struct SafetyCopiesScreen: View {
         }
         .navigationTitle("Safety copies")
         .inlineTitle()
-        .tint(Theme.storage)
+        .partTint(Theme.safety)
         .screenID("copies-screen")
         .onAppear { store.refreshCopies() }
         .task(id: "\(store.safetyCopies.count) \(store.safetyCopies.first?.lastPathComponent ?? "") \(again)") {

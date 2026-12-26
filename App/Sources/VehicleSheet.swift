@@ -14,6 +14,9 @@ struct VehicleSheet: View {
     @State private var name = ""
     @State private var kind = VehicleKind.car
     @State private var colour = 0
+    /// The colour when the form opened: what "Usual" goes back to.
+    @State private var startColour = 0
+    @State private var icon: String?
     @State private var plate = ""
     @State private var note = ""
     @State private var problem: String?
@@ -21,19 +24,25 @@ struct VehicleSheet: View {
 
     private var tint: Color { Theme.vehicle(Vehicle(name: "", colour: colour)) }
 
+    /// The kind's icon until he picks another; the colour is the vehicle's own.
+    private var look: Binding<Look> {
+        Binding(get: { Look(icon ?? kind.symbol, colour) }, set: { icon = $0.symbol == kind.symbol ? nil : $0.symbol; colour = $0.hue })
+    }
+
     var body: some View {
         NavigationStack {
-            Page {
+            Page(tint: tint) {
+                LookButton(look: look, usual: Look(kind.symbol, startColour), id: "vehicle-look")
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         HStack(spacing: 8) {
-                            IconBadge(symbol: kind.symbol, colour: tint, size: 34)
+                            IconBadge(symbol: "textformat", colour: Theme.hue(Paint.orange), size: 32)
                             TextField("Its name", text: $name).font(.body.weight(.semibold)).macField().accessibilityIdentifier("vehicle-name")
                         }
                         if original == nil {
                             HStack(spacing: Theme.gap) {
                                 ForEach(VehicleKind.allCases) { k in
-                                    ChoiceButton(title: k.title, symbol: k.symbol, chosen: kind == k, colour: tint, id: "vehicle-kind-\(k.rawValue)") { kind = k }
+                                    ChoiceButton(title: k.title, symbol: k.symbol, chosen: kind == k, colour: k == .car ? Theme.hue(Paint.blue) : Theme.hue(Paint.violet), id: "vehicle-kind-\(k.rawValue)") { kind = k }
                                 }
                             }
                             Text(kind == .motorhome ? "Starts with service, inspection, tyres, insurance and tax, plus a gas check and a damp check."
@@ -42,32 +51,26 @@ struct VehicleSheet: View {
                         }
                     }
                 }
-                PartHeading(text: "Its colour", colour: tint).padding(.top, 4).padding(.leading, 4)
-                Card {
-                    HStack(spacing: 10) {
-                        ForEach(Vehicle.colours.indices, id: \.self) { i in
-                            let c = Theme.vehicle(Vehicle(name: "", colour: i))
-                            Button { colour = i } label: {
-                                Circle().fill(c).frame(width: 36, height: 36)
-                                    .overlay { if colour == i { Image(systemName: "circle.inset.filled").font(.system(size: 20, weight: .bold)).foregroundStyle(.white) } }
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Colour \(i + 1)")
-                            .accessibilityAddTraits(colour == i ? .isSelected : [])
-                            .accessibilityIdentifier("vehicle-colour-\(i)")
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 6)], spacing: 6) {
+                    ForEach(Paint.pots.indices, id: \.self) { i in
+                        let c = Theme.hue(i)
+                        Button { colour = i } label: {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(c).frame(height: 38)
+                                .overlay { if colour == i { Image(systemName: "circle.inset.filled").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.on(c)) } }
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Paint.pots[i].name)
+                        .accessibilityAddTraits(colour == i ? .isSelected : [])
+                        .accessibilityIdentifier("vehicle-colour-\(i)")
                     }
                 }
                 PartHeading(text: "If you want", colour: tint).padding(.top, 4).padding(.leading, 4)
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        HStack {
-                            Text("Plate")
+                        FieldRow(title: "Plate", symbol: "number", colour: Theme.hue(Paint.indigo)) {
                             TextField("—", text: $plate).multilineTextAlignment(.trailing).macField().accessibilityIdentifier("vehicle-plate")
                         }
-                        Divider()
-                        TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("vehicle-note")
+                        FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.lime)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("vehicle-note") }
                     }
                 }
                 if let problem {
@@ -93,7 +96,7 @@ struct VehicleSheet: View {
                 }
             }
         }
-        .tint(tint)
+        .partTint(tint)
         .macSheet(height: 560)
         .notSavedAlert()
         .onAppear(perform: load)
@@ -115,10 +118,11 @@ struct VehicleSheet: View {
         if let id = vehicleID, let v = store.data.vehicle(id) {
             original = v
             name = v.name; kind = v.knownKind; colour = ((v.colour % Vehicle.colours.count) + Vehicle.colours.count) % Vehicle.colours.count
-            plate = v.plate; note = v.note
+            plate = v.plate; note = v.note; icon = v.icon
         } else {
             colour = Garage.newVehicle(name: "", kind: .car, in: store.data).vehicle.colour % Vehicle.colours.count
         }
+        startColour = colour
     }
 
     private func save() {
@@ -126,11 +130,14 @@ struct VehicleSheet: View {
         problem = nil
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { problem = "Give it a name."; return }
-        if var v = original {
-            v.name = typed; v.colour = colour; v.plate = plate.trimmingCharacters(in: .whitespaces); v.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let opened = original {
+            // From what the garage holds now: the card, and a look chosen elsewhere meanwhile, stay.
+            var v = store.data.vehicle(opened.id) ?? opened
+            if colour != startColour { v.colour = colour }
+            if icon != opened.icon { v.icon = icon }
+            v.name = typed; v.plate = plate.trimmingCharacters(in: .whitespaces); v.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
             if store.saveVehicle(v) { dismiss() }
-        } else if let id = store.addVehicle(name: typed, kind: kind, plate: plate.trimmingCharacters(in: .whitespaces), note: note.trimmingCharacters(in: .whitespacesAndNewlines)) {
-            if var v = store.data.vehicle(id), v.colour != colour { v.colour = colour; _ = store.saveVehicle(v) }
+        } else if store.addVehicle(name: typed, kind: kind, colour: colour, icon: icon, plate: plate.trimmingCharacters(in: .whitespaces), note: note.trimmingCharacters(in: .whitespacesAndNewlines)) != nil {
             dismiss()
         }
     }

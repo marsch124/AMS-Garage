@@ -1,6 +1,6 @@
 # AMS Garage — specification
 
-Version 0.2 (2), 26 December 2026. One app for iPhone, iPad and Mac. Every example in this repository is invented.
+Version 0.3 (3), 26 December 2026. One app for iPhone, iPad and Mac. Every example in this repository is invented.
 
 ## 1. What it is for
 The upkeep of the owner's vehicles in one place: what is due next, what was done, what a year cost.
@@ -9,7 +9,7 @@ Not in the app: fuel, trips, places, a look-up by registration number, any link 
 ## 2. What is stored
 One file, `garage.json`, in the Documents folder of the app's iCloud container (shown in iCloud Drive and Files as "AMS Garage"), plus the folders `Safety copies` and `Papers` beside it. Four kinds of record, each with created, changed and (when removed) removed moments:
 
-- **Vehicle**: name, kind (car or motorhome), colour (one of six: blue, violet, plum, brown, indigo, grey-blue), plate, note, order.
+- **Vehicle**: name, kind (car or motorhome), colour (one of 28, see 23), its own icon if chosen, plate, note, order.
 - **Item** (something that comes round again): vehicle, kind (service, inspection, winter tyres on, summer tyres on, insurance, vehicle tax, gas check, damp check, other), own name (other only), due day or none, every N months (1–120), due at N km or none, every N km or none, note.
 - **Visit**: vehicle, day, kind (service, repair, tyres, inspection, insurance, vehicle tax, gas check, damp check, other), what was done, cost in kronor or none, km reading or none, workshop, note, papers (file name + title), the item it ticked off or none.
 - **Tyre set**: vehicle, season (winter, summer, all year), make and model, studded, bought day or none, tread in mm with the day measured or none, on the vehicle now or not, kept at home or at a tyre hotel, the hotel's name, the hotel's cost a year or none.
@@ -83,7 +83,7 @@ Nothing is set before the device has read the shared file. When the permission f
 Reminders on this device (notices, calendar), iCloud (state, "Sync now"), Safety copies, How it works (parts in a few lines each, and "Signs in this app"), What's new, the version.
 
 ## 15. Signs
-Red = late (and the red triangle = something could not be saved or read). Amber = soon. Each vehicle its own colour (blue first, violet second); the Done tick wears it. Green = cost. Brown = tyres (snowflake winter, sun summer). Paper clip (indigo) = a paper is kept. Bell (plum) = reminders. Grey cloud = iCloud and saving. The kinds: wrench and screwdriver service, hammer repair, tyre tyres, seal with a tick inspection, umbrella insurance, banknote vehicle tax, flame gas check, drop damp check.
+(Since 0.3 the Done button wears the due thing's own colour, not the vehicle's.) Red = late (and the red triangle = something could not be saved or read). Amber = soon. Each vehicle its own colour (blue first, violet second); the Done tick wears it. Green = cost. Brown = tyres (snowflake winter, sun summer). Paper clip (indigo) = a paper is kept. Bell (plum) = reminders. Grey cloud = iCloud and saving. The kinds: wrench and screwdriver service, hammer repair, tyre tyres, seal with a tick inspection, umbrella insurance, banknote vehicle tax, flame gas check, drop damp check.
 
 ## 17. Workshops (0.2)
 - A record **Workshop**: name, phone, note. Page "Workshops" (sky blue 0284C7, night 38BDF8), opened from the first screen beside "Cost per year".
@@ -129,6 +129,15 @@ Red = late (and the red triangle = something could not be saved or read). Amber 
 `format` is written as 2 only once a workshop, something to mention or a vehicle card exists; until then the file stays format 1. A device on 0.1 that reads a format-2 file shows it and writes nothing.
 Two workshop records with the same name (two devices typed it at the same moment) show as one, the one with a phone number or note first; saving or removing it removes the twin.
 
+## 23. Icon and colour (0.3)
+- Every vehicle, due item, visit, set of tyres, workshop, thing to mention and vehicle-card line has a look: an SF Symbol and a colour number. Without a choice it is found from what the thing is (kind, season, the words of a card line such as "oil" or "key"); workshops, things to mention and own items get a steady colour of their own that stays when they are renamed.
+- Stored as `icon` (symbol name) and `hue` (number in `Paint.pots`, never reordered); a vehicle's colour stays in `colour`. Only a choice that differs from the usual look is stored, the icon and the colour each for itself. The file is format 3 once an icon or colour was chosen, or a vehicle has a colour beyond the first six (0.2 would show another one and write that back).
+- The chooser: 28 colours (no red, coral or teal), then the icons: 48 suggested ones, then all of Apple's SF Symbols in Apple's order except the 605 names Apple keeps for its own products (`App/Resources/SFSymbols.txt`, 7 697 names).
+- Search: every word typed must be in the symbol's name, or fit through an everyday word (`SymbolSearch.words`: tyre → tire, petrol → fuelpump, camper → bus, tent …). Names that start with the word come first.
+- "Usual" puts the usual look back. Cancel leaves everything; Done takes it into the form, Save stores it.
+- A visit made with Done takes over a look he chose for the item; without a choice it has the look of its kind. Amber is used by the app for "soon" only. An icon chosen on a newer device that this one cannot draw shows as the usual icon.
+- White or nearly black marks are chosen by how light the colour is.
+
 ## 16. Known limits
 - The inspection rule is the 14-month one; a new vehicle's first inspections (after 3 years, then 2) and a motorhome over 3.5 tonnes (every 12 months) are set by changing the months and the date by hand.
 - Vehicle tax is one item with one date a year; tax paid in several parts is written as several visits.
@@ -137,7 +146,7 @@ Two workshop records with the same name (two devices typed it at the same moment
 - Paper files of removed visits and vehicles stay in the Papers folder.
 - With the calendar switch on on two devices at the same moment an entry can be written twice; the next change clears the double.
 - Notices are set per device; a device that is never opened keeps the notices it last set.
-- The six vehicle colours are also used for kinds in the cost bars (blue is also service, violet also repair): on a vehicle's page the colour is the vehicle, in the cost bars it is the kind.
+- Colours repeat between a vehicle, a kind and a part of the app: colour only tells things apart; the icon and the word say what a thing is. Red (late, alarms) is never offered; amber as a pill is "soon".
 - Two devices pressing Done on the same item before they have synced write two visits.
 - How it works has words and signs only; pictures follow after 31 December 2026.
 - (0.2) Reading an invoice is a best guess: handwriting, a crumpled photo or an unusual layout give nothing or a wrong value, which is why nothing is filled in without a tap.

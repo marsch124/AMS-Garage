@@ -11,36 +11,40 @@ struct CardSheet: View {
     /// The lines he added himself on this page: their name can be typed.
     @State private var own: Set<String> = []
     @State private var problem: String?
+    /// The line whose icon is being chosen.
+    @State private var picking: Fact?
+    @Environment(\.colorScheme) private var scheme
 
     private var vehicle: Vehicle? { store.data.vehicle(vehicleID) }
-    private var colour: Color { Theme.vehicle(vehicle) }
 
     var body: some View {
         NavigationStack {
-            Page {
-                Card {
-                    VStack(alignment: .leading, spacing: Theme.gap) {
-                        ForEach($lines) { $line in
-                            HStack {
-                                if own.contains(line.id) {
-                                    TextField("What", text: $line.label).macField().frame(maxWidth: 170).accessibilityIdentifier("card-label-\(line.id)")
-                                } else {
-                                    Text(line.label)
-                                }
-                                TextField("—", text: $line.value).multilineTextAlignment(.trailing).macField()
-                                    .accessibilityIdentifier("card-value-\(line.label)")
-                            }
-                            if line.id != lines.last?.id { Divider() }
+            Page(tint: Theme.card) {
+                ForEach($lines) { $line in
+                    let c = Color(hex: line.look.hex)
+                    HStack(spacing: 8) {
+                        Button { picking = line } label: { IconBadge(symbol: Symbols.safe(line.look.symbol, else: line.usualLook.symbol), colour: c, size: 38) }
+                            .buttonStyle(.plain).accessibilityLabel("Icon and colour of \(line.label.isEmpty ? "this line" : line.label)")
+                            .accessibilityIdentifier("card-icon-\(line.label)")
+                        if own.contains(line.id) {
+                            TextField("What", text: $line.label).macField().frame(maxWidth: 150).accessibilityIdentifier("card-label-\(line.id)")
+                        } else {
+                            Text(line.label).font(.body.weight(.semibold)).foregroundStyle(Theme.ink(c, scheme)).layoutPriority(1)
                         }
+                        TextField("—", text: $line.value).multilineTextAlignment(.trailing).macField()
+                            .accessibilityIdentifier("card-value-\(line.label)")
                     }
+                    .padding(5)
+                    .background(Theme.wash(c, scheme), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+                    .background(Theme.cardBack, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
                 }
-                Text("Fill in what you want at hand. A line left empty is not kept.")
+                Text("Tap an icon to change it. A line left empty is not kept.")
                     .font(.footnote).foregroundStyle(.secondary).padding(.leading, 4).fixedSize(horizontal: false, vertical: true)
                 Button {
                     let f = Fact(label: "")
                     own.insert(f.id); lines.append(f)
                 } label: { Label("Add a line of your own", systemImage: "plus") }
-                    .buttonStyle(TintButtonStyle(colour: colour)).accessibilityIdentifier("card-add")
+                    .buttonStyle(FullButtonStyle(colour: Theme.card)).accessibilityIdentifier("card-add")
                 if let problem {
                     Text(problem).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warn).padding(.leading, 4)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("card-problem")
@@ -58,7 +62,10 @@ struct CardSheet: View {
                 }
             }
         }
-        .tint(colour)
+        .partTint(Theme.card)
+        .sheet(item: $picking) { f in
+            LookPicker(look: Binding(get: { f.look }, set: { l in if let i = lines.firstIndex(where: { $0.id == f.id }) { lines[i].setLook(l) } }), usual: f.usualLook)
+        }
         .macSheet(height: 640)
         .notSavedAlert()
         .onAppear {
@@ -75,7 +82,7 @@ struct CardSheet: View {
         Keyboard.endEditing()
         problem = nil
         guard var v = vehicle else { dismiss(); return }
-        let kept = lines.map { Fact(id: $0.id, label: $0.label.trimmingCharacters(in: .whitespaces), value: $0.value.trimmingCharacters(in: .whitespaces)) }
+        let kept = lines.map { l in var f = l; f.label = l.label.trimmingCharacters(in: .whitespaces); f.value = l.value.trimmingCharacters(in: .whitespaces); return f }
             .filter { !$0.value.isEmpty }
         if kept.contains(where: { $0.label.isEmpty }) { problem = "Say what each of your own lines is, like \"Key number\"."; return }
         v.facts = kept
@@ -92,17 +99,26 @@ struct MentionSheet: View {
     @State private var ready = false
     @State private var original: Mention?
     @State private var text = ""
+    /// Chosen by hand; the rest is the usual one.
+    @State private var own = OwnLook()
     @State private var problem: String?
     @FocusState private var typing: Bool
 
+    /// One new record for as long as the form is open: its usual colour does not change while typing.
+    @State private var draft = Mention(vehicleID: "", text: "")
+    private var usual: Look { (original ?? draft).usualLook }
     private var vehicle: Vehicle? { store.data.vehicle(original?.vehicleID ?? vehicleID ?? "") }
 
     var body: some View {
         NavigationStack {
-            Page {
+            Page(tint: Theme.mentions) {
+                LookButton(look: Binding(get: { own.look(over: usual) }, set: { own = OwnLook($0, over: usual) }), usual: usual, id: "mention-look")
                 Card {
-                    TextField("Like: noise from the front left", text: $text, axis: .vertical).lineLimit(2...6).macField()
-                        .focused($typing).accessibilityIdentifier("mention-text")
+                    HStack(alignment: .top, spacing: 8) {
+                        IconBadge(symbol: "square.and.pencil", colour: Theme.hue(Paint.magenta), size: 32)
+                        TextField("Like: noise from the front left", text: $text, axis: .vertical).lineLimit(2...6).macField()
+                            .focused($typing).accessibilityIdentifier("mention-text")
+                    }
                 }
                 Text("It shows on \(vehicle?.name ?? "the vehicle")'s page and in its next visit, where you tick it off.")
                     .font(.footnote).foregroundStyle(.secondary).padding(.leading, 4).fixedSize(horizontal: false, vertical: true)
@@ -128,13 +144,13 @@ struct MentionSheet: View {
                 }
             }
         }
-        .tint(Theme.due)
-        .macSheet(height: 300)
+        .partTint(Theme.mentions)
+        .macSheet(height: 380)
         .notSavedAlert()
         .onAppear {
             guard !ready else { return }
             ready = true
-            if let id = mentionID, let m = store.data.mention(id) { original = m; text = m.text } else { typing = true }
+            if let id = mentionID, let m = store.data.mention(id) { original = m; text = m.text; own = OwnLook(of: m) } else { typing = true }
         }
     }
 
@@ -143,8 +159,11 @@ struct MentionSheet: View {
         problem = nil
         let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { problem = "Write what to mention."; return }
-        guard var m = original ?? (vehicle.map { Mention(vehicleID: $0.id, text: typed) }) else { dismiss(); return }
-        m.text = typed
+        guard let vehicle else { dismiss(); return }
+        var m = original.flatMap { store.data.mention($0.id) } ?? original ?? draft
+        let chosen = original.map { own.keeping(OwnLook(of: m), unlessChangedFrom: OwnLook(of: $0)) } ?? own
+        m.vehicleID = vehicle.id
+        m.text = typed; m.setLook(chosen)
         if store.saveMention(m) { dismiss() }
     }
 }

@@ -30,14 +30,12 @@ shot() {
 shot 61-home -look:light
 shot 62-vehicle -look:light -open:vehicle
 shot 63-vehicle-night -look:dark -open:vehicle
-shot 64-workshops -look:light -open:workshops
-shot 65-workshop -look:dark -open:workshops -sheet:workshop
+shot 64-icons -look:light -open:vehicle -sheet:item -look-open:yes
+shot 65-icons-night -look:dark -open:vehicle -sheet:item -look-open:yes
 shot 66-card -look:light -open:vehicle -sheet:card
-shot 67-visit-read -look:light -open:vehicle -sheet:visit -foundInvoice
-shot 68-mention -look:dark -open:vehicle -sheet:mention
+shot 67-costs -look:light -open:costs
+shot 68-workshops -look:dark -open:workshops
 shot 69-settings -look:light -open:settings
-shot 70-reader-home -look:light -reader
-shot 71-reader-vehicle -look:dark -reader -open:vehicle
-shot 72-reader-settings -look:light -reader -open:settings
+shot 70-tyres -look:light -open:tyres
 kill $CAF 2>/dev/null || true
 ls "$OUT" | wc -l

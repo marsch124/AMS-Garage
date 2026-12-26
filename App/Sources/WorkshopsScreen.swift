@@ -9,7 +9,7 @@ struct WorkshopsScreen: View {
 
     var body: some View {
         let rows = Garage.workshopRows(store.data)
-        Page {
+        Page(tint: Theme.workshops) {
             ForEach(rows) { row($0) }
             if rows.isEmpty {
                 Card {
@@ -29,19 +29,21 @@ struct WorkshopsScreen: View {
         }
         .navigationTitle("Workshops")
         .inlineTitle()
-        .tint(Theme.workshops)
+        .partTint(Theme.workshops)
         .screenID("workshops-screen")
     }
 
     private func row(_ r: Garage.WorkshopRow) -> some View {
         let used = r.visits == 0 ? "No visits yet" : count(r.visits, "visit") + (r.lastDay.map { " · last " + niceDay($0) } ?? "")
-        return Card {
+        let look = (r.workshop ?? Workshop(id: r.name, name: r.name)).look
+        let colour = Color(hex: look.hex)
+        return Card(wash: colour) {
             HStack(spacing: 8) {
                 Button { nav.sheet = r.workshop.map { .editWorkshop($0.id) } ?? .newWorkshop(name: r.name) } label: {
                     HStack(spacing: 8) {
-                        IconBadge(symbol: "wrench.adjustable.fill", colour: Theme.workshops, size: 34)
+                        IconBadge(symbol: Symbols.safe(look.symbol, else: "wrench.adjustable.fill"), colour: colour, size: 44)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(r.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                            Text(r.name).font(.headline).foregroundStyle(Theme.ink(colour, scheme))
                             Text(r.workshop.map { $0.phone.isEmpty ? "No phone number yet" : $0.phone } ?? "No phone number yet")
                                 .font(.subheadline).foregroundStyle(.secondary)
                             Text(used).font(.subheadline).foregroundStyle(.secondary)
@@ -60,8 +62,8 @@ struct WorkshopsScreen: View {
                 if let dial = r.workshop?.dial, let url = URL(string: "tel:" + dial) {
                     Link(destination: url) {
                         Label("Call", systemImage: "phone.fill").font(.subheadline.weight(.semibold)).labelStyle(.titleAndIcon)
-                            .foregroundStyle(.white).padding(.horizontal, 12).frame(minHeight: 40)
-                            .background(Theme.workshops, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .foregroundStyle(Theme.on(Theme.cost)).padding(.horizontal, 12).frame(minHeight: 40)
+                            .background(Theme.cost, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                     }
                     .accessibilityIdentifier("workshop-call-\(r.name)")
                 }
@@ -81,25 +83,29 @@ struct WorkshopSheet: View {
     @State private var name = ""
     @State private var phone = ""
     @State private var note = ""
+    /// Chosen by hand; the rest is the usual one.
+    @State private var own = OwnLook()
     @State private var problem: String?
     @State private var removing = false
+    /// One new record for as long as the form is open: its usual colour does not change while typing.
+    @State private var draft = Workshop(name: "")
+    private var usual: Look { (original ?? draft).usualLook }
+    private var look: Look { own.look(over: usual) }
 
     var body: some View {
         NavigationStack {
-            Page {
+            Page(tint: Color(hex: look.hex)) {
+                LookButton(look: Binding(get: { own.look(over: usual) }, set: { own = OwnLook($0, over: usual) }), usual: usual, id: "workshop-look")
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         HStack(spacing: 8) {
-                            IconBadge(symbol: "wrench.adjustable.fill", colour: Theme.workshops, size: 34)
+                            IconBadge(symbol: "textformat", colour: Theme.hue(Paint.orange), size: 32)
                             TextField("Its name", text: $name).font(.body.weight(.semibold)).macField().accessibilityIdentifier("workshop-name")
                         }
-                        Divider()
-                        HStack {
-                            Text("Phone")
+                        FieldRow(title: "Phone", symbol: "phone.fill", colour: Theme.cost) {
                             TextField("—", text: $phone).multilineTextAlignment(.trailing).phonePad().macField().accessibilityIdentifier("workshop-phone")
                         }
-                        Divider()
-                        TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("workshop-note")
+                        FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.violet)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("workshop-note") }
                     }
                 }
                 if let problem {
@@ -126,13 +132,13 @@ struct WorkshopSheet: View {
                 }
             }
         }
-        .tint(Theme.workshops)
-        .macSheet(height: 380)
+        .partTint(Theme.workshops)
+        .macSheet(height: 460)
         .notSavedAlert()
         .onAppear {
             guard !ready else { return }
             ready = true
-            if let id = workshopID, let w = store.data.workshop(id) { original = w; name = w.name; phone = w.phone; note = w.note } else { name = startName }
+            if let id = workshopID, let w = store.data.workshop(id) { original = w; name = w.name; phone = w.phone; note = w.note; own = OwnLook(of: w) } else { name = startName }
         }
         .confirmationDialog("Remove \(original?.name ?? "this workshop")?", isPresented: $removing, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { if let id = workshopID, store.removeWorkshop(id) { dismiss() } }
@@ -150,9 +156,10 @@ struct WorkshopSheet: View {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { problem = "Give it a name."; return }
         if let other = store.data.workshop(named: typed), other.id != original?.id { problem = "There is already a workshop with this name."; return }
-        var w = original ?? Workshop(name: typed)
+        var w = original.flatMap { store.data.workshop($0.id) } ?? original ?? draft
+        let chosen = original.map { own.keeping(OwnLook(of: w), unlessChangedFrom: OwnLook(of: $0)) } ?? own
         let old = original?.name
-        w.name = typed; w.phone = phone.trimmingCharacters(in: .whitespaces); w.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        w.name = typed; w.phone = phone.trimmingCharacters(in: .whitespaces); w.note = note.trimmingCharacters(in: .whitespacesAndNewlines); w.setLook(chosen)
         // A name that so far only stood in visits is taken over as typed there, so those visits follow a new spelling.
         if store.saveWorkshop(w, renamedFrom: old ?? (startName.isEmpty ? nil : startName)) { dismiss() }
     }

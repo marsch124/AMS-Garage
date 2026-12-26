@@ -60,21 +60,7 @@ public enum CostKind: String, CaseIterable, Identifiable, Sendable {
         case .tax: "banknote.fill"
         case .gas: "flame.fill"
         case .damp: "drop.fill"
-        case .other: "ellipsis.circle.fill"
-        }
-    }
-    /// The slice's colour in the cost chart (day). Never red (alarms only), never teal.
-    public var hex: String {
-        switch self {
-        case .service: "2563EB"
-        case .repair: "7C3AED"
-        case .tyres: "8B5E34"
-        case .inspection: "1F9D55"
-        case .insurance: "BF2E9C"
-        case .tax: "D9A400"
-        case .gas: "E07A10"
-        case .damp: "4F46E5"
-        case .other: "5B6B7F"
+        case .other: "star.fill"
         }
     }
     /// Only a motorhome has these.
@@ -150,26 +136,27 @@ public struct Vehicle: Record, Sendable {
     public var order: Int
     /// The vehicle card: tyre size, pressures, oil and whatever else he wants at hand. In his order.
     public var facts: [Fact]
+    /// His own icon (an SF Symbol); nil = the kind's.
+    public var icon: String? = nil
 
     public init(id: String = newID("vehicle"), name: String = "", kind: VehicleKind = .car, colour: Int = 0, plate: String = "", note: String = "", order: Int = 0, facts: [Fact] = [], now: Date = .stamp) {
         self.id = id; meta = Meta(now: now); self.name = name; self.kind = kind.rawValue; self.colour = colour; self.plate = plate; self.note = note; self.order = order; self.facts = facts
     }
-    enum CodingKeys: String, CodingKey { case id, meta, name, kind, colour, plate, note, order, facts }
+    enum CodingKeys: String, CodingKey { case id, meta, name, kind, colour, plate, note, order, facts, icon }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         meta = try c.get(.meta, Meta(now: Date(timeIntervalSince1970: 0)))
         name = try c.get(.name, ""); kind = try c.get(.kind, VehicleKind.car.rawValue)
         colour = try c.get(.colour, 0); plate = try c.get(.plate, ""); note = try c.get(.note, ""); order = try c.get(.order, 0)
-        facts = try c.get(.facts, [])
+        facts = try c.get(.facts, []); icon = try c.opt(.icon)
     }
     /// The card's lines that say something.
     public var liveFacts: [Fact] { facts.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty } }
     public var knownKind: VehicleKind { VehicleKind(rawValue: kind) ?? .car }
-    /// The colours a vehicle can have (day). Blue first, violet second. Never red, amber, green (they mean
-    /// late, soon and cost) and never teal.
-    public static let colours = ["2563EB", "7C3AED", "BF2E9C", "8B5E34", "4F46E5", "5B6B7F"]
-    public var hex: String { Vehicle.colours[((colour % Vehicle.colours.count) + Vehicle.colours.count) % Vehicle.colours.count] }
+    /// The colours a vehicle can have: the whole paint box. Blue first, violet second.
+    public static let colours = Paint.pots.map(\.hex)
+    public var hex: String { Paint.hex(colour) }
 }
 
 /// One line of a vehicle card: what it is ("Tyre size") and what it says ("235/55 R18").
@@ -177,11 +164,15 @@ public struct Fact: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var label: String
     public var value: String
+    /// His own icon (an SF Symbol) and colour (a number in `Paint`); nil = the usual one.
+    public var icon: String? = nil
+    public var hue: Int? = nil
     public init(id: String = newID("fact"), label: String, value: String = "") { self.id = id; self.label = label; self.value = value }
-    enum CodingKeys: String, CodingKey { case id, label, value }
+    enum CodingKeys: String, CodingKey { case id, label, value, icon, hue }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.get(.id, newID("fact")); label = try c.get(.label, ""); value = try c.get(.value, "")
+        icon = try c.opt(.icon); hue = try c.opt(.hue)
     }
     /// The lines a card offers before he adds his own. A motorhome has a few more.
     public static func usual(for kind: VehicleKind) -> [String] {
@@ -200,15 +191,19 @@ public struct Workshop: Record, Sendable {
     public var name: String
     public var phone: String
     public var note: String
+    /// His own icon (an SF Symbol) and colour (a number in `Paint`); nil = the usual one.
+    public var icon: String? = nil
+    public var hue: Int? = nil
     public init(id: String = newID("workshop"), name: String, phone: String = "", note: String = "", now: Date = .stamp) {
         self.id = id; meta = Meta(now: now); self.name = name; self.phone = phone; self.note = note
     }
-    enum CodingKeys: String, CodingKey { case id, meta, name, phone, note }
+    enum CodingKeys: String, CodingKey { case id, meta, name, phone, note, icon, hue }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         meta = try c.get(.meta, Meta(now: Date(timeIntervalSince1970: 0)))
         name = try c.get(.name, ""); phone = try c.get(.phone, ""); note = try c.get(.note, "")
+        icon = try c.opt(.icon); hue = try c.opt(.hue)
     }
     /// The number as a phone can dial it ("+46701234567"); nil when there is none.
     public var dial: String? {
@@ -226,15 +221,19 @@ public struct Mention: Record, Sendable {
     public var meta: Meta
     public var vehicleID: String
     public var text: String
+    /// His own icon (an SF Symbol) and colour (a number in `Paint`); nil = the usual one.
+    public var icon: String? = nil
+    public var hue: Int? = nil
     public init(id: String = newID("mention"), vehicleID: String, text: String, now: Date = .stamp) {
         self.id = id; meta = Meta(now: now); self.vehicleID = vehicleID; self.text = text
     }
-    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, text }
+    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, text, icon, hue }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         meta = try c.get(.meta, Meta(now: Date(timeIntervalSince1970: 0)))
         vehicleID = try c.decode(String.self, forKey: .vehicleID); text = try c.get(.text, "")
+        icon = try c.opt(.icon); hue = try c.opt(.hue)
     }
 }
 
@@ -260,13 +259,16 @@ public struct Item: Record, Sendable {
     /// How many km to the next one; nil = by date only.
     public var everyKm: Int?
     public var note: String
+    /// His own icon (an SF Symbol) and colour (a number in `Paint`); nil = the usual one.
+    public var icon: String? = nil
+    public var hue: Int? = nil
 
     public init(id: String = newID("item"), vehicleID: String, kind: ItemKind, name: String = "", dueDay: String? = nil, everyMonths: Int? = nil,
                 dueKm: Int? = nil, everyKm: Int? = nil, note: String = "", now: Date = .stamp) {
         self.id = id; meta = Meta(now: now); self.vehicleID = vehicleID; self.kind = kind.rawValue; self.name = name
         self.dueDay = dueDay; self.everyMonths = everyMonths ?? kind.usualMonths; self.dueKm = dueKm; self.everyKm = everyKm; self.note = note
     }
-    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, kind, name, dueDay, everyMonths, dueKm, everyKm, note }
+    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, kind, name, dueDay, everyMonths, dueKm, everyKm, note, icon, hue }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -275,6 +277,7 @@ public struct Item: Record, Sendable {
         kind = try c.get(.kind, ItemKind.other.rawValue); name = try c.get(.name, "")
         dueDay = try c.opt(.dueDay); everyMonths = try c.get(.everyMonths, 12)
         dueKm = try c.opt(.dueKm); everyKm = try c.opt(.everyKm); note = try c.get(.note, "")
+        icon = try c.opt(.icon); hue = try c.opt(.hue)
     }
     public var knownKind: ItemKind { ItemKind(rawValue: kind) ?? .other }
     public var title: String {
@@ -322,13 +325,16 @@ public struct Visit: Record, Sendable {
     public var papers: [Paper]
     /// The due item this visit ticked off, if any.
     public var itemID: String?
+    /// His own icon (an SF Symbol) and colour (a number in `Paint`); nil = the usual one.
+    public var icon: String? = nil
+    public var hue: Int? = nil
 
     public init(id: String = newID("visit"), vehicleID: String, day: String, kind: CostKind, what: String = "", cost: Double? = nil, km: Int? = nil,
                 workshop: String = "", note: String = "", papers: [Paper] = [], itemID: String? = nil, now: Date = .stamp) {
         self.id = id; meta = Meta(now: now); self.vehicleID = vehicleID; self.day = day; self.kind = kind.rawValue; self.what = what
         self.cost = cost; self.km = km; self.workshop = workshop; self.note = note; self.papers = papers; self.itemID = itemID
     }
-    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, day, kind, what, cost, km, workshop, note, papers, itemID }
+    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, day, kind, what, cost, km, workshop, note, papers, itemID, icon, hue }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -339,6 +345,7 @@ public struct Visit: Record, Sendable {
         cost = try c.opt(.cost); km = try c.opt(.km)
         workshop = try c.get(.workshop, ""); note = try c.get(.note, "")
         papers = try c.get(.papers, []); itemID = try c.opt(.itemID)
+        icon = try c.opt(.icon); hue = try c.opt(.hue)
     }
     public var knownKind: CostKind { CostKind(rawValue: kind) ?? .other }
     /// The line a list shows: his words, else the kind.
@@ -390,13 +397,16 @@ public struct TyreSet: Record, Sendable {
     public var placeName: String
     /// What the tyre hotel costs a year, in kronor (for his eyes; it counts in "cost per year" only as a visit).
     public var hotelCost: Double?
+    /// His own icon (an SF Symbol) and colour (a number in `Paint`); nil = the usual one.
+    public var icon: String? = nil
+    public var hue: Int? = nil
 
     public init(id: String = newID("tyres"), vehicleID: String, season: TyreSeason, name: String = "", studded: Bool = false, boughtDay: String? = nil,
                 treadMm: Double? = nil, treadDay: String? = nil, isOn: Bool = false, place: TyrePlace = .home, placeName: String = "", hotelCost: Double? = nil, now: Date = .stamp) {
         self.id = id; meta = Meta(now: now); self.vehicleID = vehicleID; self.season = season.rawValue; self.name = name; self.studded = studded
         self.boughtDay = boughtDay; self.treadMm = treadMm; self.treadDay = treadDay; self.isOn = isOn; self.place = place.rawValue; self.placeName = placeName; self.hotelCost = hotelCost
     }
-    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, season, name, studded, boughtDay, treadMm, treadDay, isOn, place, placeName, hotelCost }
+    enum CodingKeys: String, CodingKey { case id, meta, vehicleID, season, name, studded, boughtDay, treadMm, treadDay, isOn, place, placeName, hotelCost, icon, hue }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -405,6 +415,7 @@ public struct TyreSet: Record, Sendable {
         season = try c.get(.season, TyreSeason.summer.rawValue); name = try c.get(.name, ""); studded = try c.get(.studded, false)
         boughtDay = try c.opt(.boughtDay); treadMm = try c.opt(.treadMm); treadDay = try c.opt(.treadDay)
         isOn = try c.get(.isOn, false); place = try c.get(.place, TyrePlace.home.rawValue); placeName = try c.get(.placeName, ""); hotelCost = try c.opt(.hotelCost)
+        icon = try c.opt(.icon); hue = try c.opt(.hue)
     }
     public var knownSeason: TyreSeason { TyreSeason(rawValue: season) ?? .summer }
     public var knownPlace: TyrePlace { TyrePlace(rawValue: place) ?? .home }
@@ -418,7 +429,8 @@ public struct TyreSet: Record, Sendable {
 
 public struct GarageData: Codable, Equatable, Sendable {
     /// 2 (0.2): workshops, things to mention, the vehicle card.
-    public static let currentFormat = 2
+    /// 3 (0.3): his own icons and colours.
+    public static let currentFormat = 3
     public var format: Int
     public var vehicles: [Vehicle]
     public var items: [Item]
@@ -473,9 +485,12 @@ public struct GarageData: Codable, Equatable, Sendable {
         for x in mentions { try m.encode(x) }; for x in unreadableMentions { try m.encode(x) }
     }
 
-    /// The lowest format that can hold what is in here: 2 only once a workshop, something to mention or a vehicle
-    /// card exists. Until then the file stays one a device still on 0.1 may write.
+    /// The lowest format that can hold what is in here: 2 only once a workshop, something to mention or a vehicle card
+    /// exists, 3 only once he chose an icon or a colour. Until then the file stays one an older device may write.
     public var neededFormat: Int {
+        let own = vehicles.contains { $0.hasOwnLook || $0.facts.contains(where: \.hasOwnLook) } || items.contains(where: \.hasOwnLook)
+            || visits.contains(where: \.hasOwnLook) || tyreSets.contains(where: \.hasOwnLook) || workshops.contains(where: \.hasOwnLook) || mentions.contains(where: \.hasOwnLook)
+        if own { return 3 }
         let new = !workshops.isEmpty || !mentions.isEmpty || !unreadableWorkshops.isEmpty || !unreadableMentions.isEmpty || vehicles.contains { !$0.facts.isEmpty }
         return new ? 2 : 1
     }
@@ -515,10 +530,10 @@ public struct GarageData: Codable, Equatable, Sendable {
             .sorted { (order.firstIndex(of: $0.knownSeason) ?? 9, $0.meta.createdAt) < (order.firstIndex(of: $1.knownSeason) ?? 9, $1.meta.createdAt) }
     }
     /// By name. Two devices that typed the same new name at the same moment made two records: one shows, the one
-    /// with a phone number or note first, else the older.
+    /// with a phone number, a note or a chosen look first, else the older.
     public var liveWorkshops: [Workshop] {
         var seen = Set<String>()
-        func bare(_ w: Workshop) -> Int { w.phone.isEmpty && w.note.isEmpty ? 1 : 0 }
+        func bare(_ w: Workshop) -> Int { w.phone.isEmpty && w.note.isEmpty && !w.hasOwnLook ? 1 : 0 }
         return workshops.filter { !$0.isRemoved }.sorted { (bare($0), $0.meta.createdAt, $0.id) < (bare($1), $1.meta.createdAt, $1.id) }
             .filter { seen.insert($0.name.trimmingCharacters(in: .whitespaces).lowercased()).inserted }
             .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }

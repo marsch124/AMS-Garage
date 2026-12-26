@@ -6,11 +6,9 @@ import UIKit
 import AppKit
 #endif
 
-// The look: Apple's own grouped pages and cards, tight spacing, Apple's text sizes, a large icon in a full-colour
-// square on every row. Each part has its own colour:
-//   every vehicle its own (blue the first, violet the second) · amber = due next and "soon" · green = cost ·
-//   brown = tyres · indigo = papers · plum = reminders · grey-blue = iCloud and saving.
-// Red is kept for "late" and for alarms (something could not be saved or read). No teal.
+// The look: colour everywhere (his rule). Every part, every field, every line and every button has a colour of its own
+// from the paint box (GarageCore `Paint`), with a large SF Symbol in a full-colour square. Tight spacing, Apple's text sizes.
+// Red is kept for "late" and for alarms. No teal.
 
 extension Color {
     /// "1F9D55" → colour.
@@ -30,25 +28,36 @@ enum Theme {
         return Color(NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(Color(hex: night)) : NSColor(Color(hex: day)) })
         #endif
     }
-    static let due = pair(Guide.Hex.due, "F0A429")
-    static let cost = pair(Guide.Hex.cost, "2FB868")
-    static let tyres = pair(Guide.Hex.tyres, "C08A5A")
-    static let papers = pair(Guide.Hex.papers, "818CF8")
-    static let reminders = pair(Guide.Hex.reminders, "DB55BA")
-    static let storage = pair(Guide.Hex.storage, "8493A8")
-    static let workshops = pair(Guide.Hex.workshops, "38BDF8")
+    static func hue(_ i: Int) -> Color { Color(hex: Paint.hex(i)) }
+    static let due = hue(Paint.caramel)
+    /// "Soon", and nothing else.
+    static let soon = hue(Paint.amber)
+    static let cost = hue(Paint.green)
+    static let tyres = hue(Paint.brown)
+    static let papers = hue(Paint.indigo)
+    static let reminders = hue(Paint.pink)
+    static let storage = hue(Paint.sky)
+    static let workshops = hue(Paint.sky)
+    static let visits = hue(Paint.magenta)
+    static let mentions = hue(Paint.orange)
+    static let card = hue(Paint.violet)
+    static let copy = hue(Paint.violet)
+    static let safety = hue(Paint.green)
     /// Late, and alarms.
     static let warn = pair(Guide.Hex.alarm, "FF5A4E")
 
-    private static let vehicleNights = ["5B8DEF", "9F75F5", "DB55BA", "C08A5A", "818CF8", "8493A8"]
     /// A vehicle's own colour.
-    static func vehicle(_ v: Vehicle?) -> Color {
-        guard let v else { return storage }
-        let i = ((v.colour % Vehicle.colours.count) + Vehicle.colours.count) % Vehicle.colours.count
-        return pair(Vehicle.colours[i], vehicleNights[i])
+    static func vehicle(_ v: Vehicle?) -> Color { v.map { hue($0.colour) } ?? hue(Paint.blue) }
+    /// How light a colour is, 0 to 1.
+    static func light(_ c: Color, _ scheme: ColorScheme = .light) -> Double {
+        var env = EnvironmentValues(); env.colorScheme = scheme
+        let r = c.resolve(in: env)
+        return 0.2126 * Double(r.linearRed) + 0.7152 * Double(r.linearGreen) + 0.0722 * Double(r.linearBlue)
     }
+    /// Words and marks ON a full colour: white, or nearly black on the light ones (yellow, lime, peach …).
+    static func on(_ c: Color) -> Color { light(c) > 0.26 ? Color(hex: "1C1917") : .white }
     /// Late is red, soon is amber; everything else has no colour of its own.
-    static func level(_ l: Due.Level) -> Color? { l == .late ? warn : l == .soon ? due : nil }
+    static func level(_ l: Due.Level) -> Color? { l == .late ? warn : l == .soon ? soon : nil }
 
     /// 8 at the edges, 6 between cards, 4 inside (his rule for a first build: tight).
     static let edge: CGFloat = 8
@@ -71,10 +80,30 @@ enum Theme {
         #endif
     }
     /// A card washed in a colour: a light tint by day, a deeper one at night.
-    static func wash(_ c: Color, _ scheme: ColorScheme) -> Color { c.opacity(scheme == .dark ? 0.26 : 0.13) }
-    /// Words in a colour on the page: brighter at night, a little deeper by day, so they stay readable.
-    static func ink(_ c: Color, _ scheme: ColorScheme) -> Color { scheme == .dark ? c.mix(with: .white, by: 0.3) : c.mix(with: .black, by: 0.12) }
+    static func wash(_ c: Color, _ scheme: ColorScheme) -> Color { c.opacity(scheme == .dark ? 0.30 : 0.17) }
+    /// A heading in its part's colour: large and bold, so it may stay nearer the full colour (amber stays amber, not brown).
+    static func heading(_ c: Color, _ scheme: ColorScheme) -> Color {
+        let l = light(c, scheme)
+        if scheme == .dark { return ink(c, scheme) }
+        return c.mix(with: .black, by: l > 0.45 ? 0.3 : l > 0.25 ? 0.2 : l > 0.17 ? 0.12 : 0.05)
+    }
+    /// Words in a colour on a card: deeper by day and brighter at night, more so for a colour that would be hard to read.
+    static func ink(_ c: Color, _ scheme: ColorScheme) -> Color {
+        let l = light(c, scheme)
+        if scheme == .dark { return c.mix(with: .white, by: l < 0.08 ? 0.6 : l < 0.25 ? 0.42 : 0.15) }
+        return c.mix(with: .black, by: l > 0.45 ? 0.58 : l > 0.25 ? 0.45 : l > 0.17 ? 0.3 : 0.12)
+    }
 }
+
+/// The colour of a page's own small buttons (Cancel, Save, Edit): brighter at night, darker by day where it would be pale.
+private struct PartTint: ViewModifier {
+    var colour: Color
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content.tint(scheme == .dark || Theme.light(colour) > 0.26 ? Theme.ink(colour, scheme) : colour)
+    }
+}
+extension View { func partTint(_ colour: Color) -> some View { modifier(PartTint(colour: colour)) } }
 
 /// A large symbol in a full-colour rounded square — the start of every row.
 struct IconBadge: View {
@@ -83,8 +112,9 @@ struct IconBadge: View {
     var size: CGFloat = 34
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.52, weight: .semibold))
-            .foregroundStyle(.white)
+            .resizable().scaledToFit().fontWeight(.semibold)
+            .padding(size * 0.17)
+            .foregroundStyle(Theme.on(colour))
             .frame(width: size, height: size)
             .background(colour, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
             .accessibilityHidden(true)
@@ -97,17 +127,59 @@ struct MainButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.on(colour))
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(colour.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
     }
 }
 
+/// A full-colour button of the usual height, for the ways to other pages.
+struct FullButtonStyle: ButtonStyle {
+    var colour: Color
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+            .foregroundStyle(Theme.on(colour))
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(colour.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+    }
+}
+
+/// One line of a form: a large icon in its own colour, the name, and what is typed or chosen.
+struct FieldRow<Content: View>: View {
+    var title: String
+    var symbol: String
+    var colour: Color
+    @ViewBuilder var content: Content
+    var body: some View {
+        HStack(spacing: 8) {
+            IconBadge(symbol: symbol, colour: colour, size: 32)
+            if !title.isEmpty { Text(title).layoutPriority(1) }
+            content.frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .frame(minHeight: 34)
+    }
+}
+
+/// How a due date stands, in a coloured pill: red = late, amber = soon, else the thing's own colour, pale.
+struct StatePill: View {
+    var state: (text: String, level: Due.Level)
+    var colour: Color
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let strong = Theme.level(state.level)
+        Text(state.text).font(.footnote.weight(.bold)).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(strong.map(Theme.on) ?? Theme.ink(colour, scheme))
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(strong ?? Theme.wash(colour, scheme), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+}
+
 /// A tinted button: the colour's wash with its words in the colour.
 struct TintButtonStyle: ButtonStyle {
     var colour: Color
-    var height: CGFloat = 44
+    var height: CGFloat = 46
     @Environment(\.colorScheme) private var scheme
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -134,7 +206,7 @@ struct ChoiceButton: View {
                 if let symbol { Image(systemName: symbol).font(.system(size: 17, weight: .bold)) }
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(chosen ? Color.white : Theme.ink(colour, scheme))
+            .foregroundStyle(chosen ? Theme.on(colour) : Theme.ink(colour, scheme))
             .frame(maxWidth: .infinity, minHeight: 46)
             .background(chosen ? colour : Theme.wash(colour, scheme), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
@@ -149,9 +221,14 @@ struct ChoiceButton: View {
 struct PartHeading: View {
     var text: String
     var colour: Color
+    var symbol: String?
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        Text(text).font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink(colour, scheme))
+        HStack(spacing: 6) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 18, weight: .bold)).accessibilityHidden(true) }
+            Text(text).font(.headline)
+        }
+        .foregroundStyle(Theme.heading(colour, scheme))
             .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
     }
 }
@@ -189,6 +266,9 @@ struct NoticeCard: View {
 /// A page: scrolling cards on the grouped background, 8 at the edges, as wide as reads well.
 struct Page<Content: View>: View {
     var maxWidth: CGFloat = 640
+    /// The page is lightly tinted with its part's colour.
+    var tint: Color?
+    @Environment(\.colorScheme) private var scheme
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
@@ -197,7 +277,7 @@ struct Page<Content: View>: View {
                 .frame(maxWidth: maxWidth)
                 .frame(maxWidth: .infinity)
         }
-        .background(Theme.page)
+        .background { ZStack { Theme.page; if let tint { tint.opacity(scheme == .dark ? 0.16 : 0.11) } }.ignoresSafeArea() }
     }
 }
 
