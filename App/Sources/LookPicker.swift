@@ -40,6 +40,8 @@ enum Symbols {
 struct LookButton: View {
     @Binding var look: Look
     let usual: Look
+    /// A vehicle can be red; other things cannot (red is late).
+    var paints = Paint.shelfForThings
     var id = "look-open"
     @State private var open = false
     @Environment(\.colorScheme) private var scheme
@@ -47,11 +49,14 @@ struct LookButton: View {
         Button { open = true } label: {
             HStack(spacing: 10) {
                 IconBadge(symbol: Symbols.safe(look.symbol, else: usual.symbol), colour: Color(hex: look.hex), size: 48)
-                Text("Icon and colour").font(.body.weight(.semibold)).foregroundStyle(Theme.ink(Color(hex: look.hex), scheme))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Icon and colour").font(.body.weight(.semibold)).foregroundStyle(Theme.ink(Color(hex: look.hex), scheme))
+                    Text(Paint.pots[Paint.index(look.hue)].name).font(.subheadline).foregroundStyle(.secondary)
+                }
                 Spacer(minLength: 4)
                 Text("Change").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.on(Color(hex: look.hex)))
                     .padding(.horizontal, 12).frame(minHeight: 34)
-                    .background(Color(hex: look.hex), in: Capsule())
+                    .background(Color(hex: look.hex), in: Capsule()).paintEdgeCapsule(Color(hex: look.hex))
             }
             .padding(Theme.inner)
             .background(Theme.wash(Color(hex: look.hex), scheme), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
@@ -59,7 +64,7 @@ struct LookButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
-        .sheet(isPresented: $open) { LookPicker(look: $look, usual: usual) }
+        .sheet(isPresented: $open) { LookPicker(look: $look, usual: usual, paints: paints) }
         .onAppear { if ProcessInfo.processInfo.arguments.contains("-demo"), LaunchArg.value("-look-open") == "yes" { open = true } }
     }
 }
@@ -68,6 +73,7 @@ struct LookButton: View {
 struct LookPicker: View {
     @Binding var look: Look
     let usual: Look
+    var paints = Paint.shelfForThings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var symbol = ""
@@ -95,18 +101,7 @@ struct LookPicker: View {
                             .buttonStyle(TintButtonStyle(colour: colour, height: 38)).frame(width: 104).accessibilityIdentifier("look-usual")
                     }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 6)], spacing: 6) {
-                    ForEach(Paint.pots.indices, id: \.self) { i in
-                        let c = Color(hex: Paint.hex(i))
-                        Button { hue = i } label: {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(c).frame(height: 38)
-                                .overlay { if Paint.index(hue) == i { Image(systemName: "circle.inset.filled").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.on(c)) } }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Paint.pots[i].name).accessibilityAddTraits(Paint.index(hue) == i ? .isSelected : [])
-                        .accessibilityIdentifier("look-colour-\(i)")
-                    }
-                }
+                PaintGrid(hue: $hue, paints: paints, id: "look-colour")
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.ink(colour, scheme))
                     TextField("Search, like tyre, camper or key", text: $typed).textFieldStyle(.plain).plainTyping().accessibilityIdentifier("look-search")
@@ -117,7 +112,7 @@ struct LookPicker: View {
                 }
                 .padding(.horizontal, 10).frame(minHeight: 44)
                 .background(Theme.cardBack, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).strokeBorder(colour, lineWidth: 1.5))
+                .overlay(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).strokeBorder(Theme.ink(colour, scheme), lineWidth: 1.5))
                 Text(looking ? "Looking up all icons …" : typed.isEmpty ? "\(Money.grouped(found.count)) icons" : found.isEmpty ? "No icon has that word." : "\(Money.grouped(found.count)) found")
                     .font(.footnote).foregroundStyle(.secondary).padding(.leading, 4).accessibilityIdentifier("look-count")
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 6)], spacing: 6) {
@@ -128,6 +123,7 @@ struct LookPicker: View {
                             Image(systemName: s).font(.system(size: 23, weight: .medium)).frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46)
                                 .foregroundStyle(symbol == s ? Theme.on(colour) : Theme.ink(own, scheme))
                                 .background(symbol == s ? colour : Theme.wash(own, scheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .paintEdge(symbol == s ? colour : own, 10)
                         }
                         .buttonStyle(.plain).accessibilityLabel(s.replacingOccurrences(of: ".", with: " "))
                         .accessibilityAddTraits(symbol == s ? .isSelected : []).accessibilityIdentifier("look-icon-\(s)")

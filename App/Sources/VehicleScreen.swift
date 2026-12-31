@@ -43,7 +43,7 @@ struct VehicleScreen: View {
             }
             .foregroundStyle(Theme.on(colour))
             .padding(10)
-            .background(colour, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .background(colour, in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)).paintEdge(colour)
 
             PartHeading(text: "Due next", colour: Theme.due, symbol: "calendar.badge.clock").padding(.top, 4).padding(.leading, 4)
             VStack(spacing: 0) {
@@ -60,6 +60,7 @@ struct VehicleScreen: View {
                                 .foregroundStyle(Theme.on(Color(hex: row.item.look.hex)))
                                 .padding(.horizontal, 10).frame(minHeight: 36)
                                 .background(Color(hex: row.item.look.hex), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .paintEdge(Color(hex: row.item.look.hex), 9)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("due-done-\(row.item.kind)") }

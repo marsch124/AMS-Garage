@@ -154,7 +154,7 @@ public struct Vehicle: Record, Sendable {
     /// The card's lines that say something.
     public var liveFacts: [Fact] { facts.filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty } }
     public var knownKind: VehicleKind { VehicleKind(rawValue: kind) ?? .car }
-    /// The colours a vehicle can have: the whole paint box. Blue first, violet second.
+    /// The colours a vehicle can have: the whole paint box. Blue first, silver second.
     public static let colours = Paint.pots.map(\.hex)
     public var hex: String { Paint.hex(colour) }
 }

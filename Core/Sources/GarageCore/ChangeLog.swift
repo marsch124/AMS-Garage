@@ -13,6 +13,17 @@ public struct ChangeEntry: Sendable, Equatable, Identifiable {
 
 public enum ChangeLog {
     public static let entries: [ChangeEntry] = [
+        ChangeEntry(version: "0.4", date: "31 Dec 2026", new: [
+            "Real car colours: white, pearl white, ivory, silver, seven greys, black, blues, greens, reds, yellow, orange, beige and browns. 40 in all, sorted by family.",
+            "The name of the colour shows on the form, such as Pearl white or Racing green.",
+            "A vehicle can be red: red, bright red, dark red or burgundy. Other things cannot, because red means late.",
+        ], changed: [
+            "Violet, pink, magenta and lime are gone from the whole app; buttons, icons and headings now wear car paints too.",
+            "A vehicle or thing that had one of the old colours now shows the car paint in its place: violet became silver, for example. Open its form to choose another.",
+            "White paints by day, and black and very dark ones at night, have a thin line round them, so they stand out from the page.",
+        ], fixed: [
+            "A new device typed on while iCloud was slow could have written a second garage file; it now waits until iCloud has answered.",
+        ]),
         ChangeEntry(version: "0.3", date: "26 Dec 2026", new: [
             "Icon and colour: every vehicle, due thing, visit, workshop, set of tyres and thing to mention has a button \"Icon and colour\" on top of its form. In the vehicle card you tap a line's icon.",
             "Nearly 7 700 icons to choose from: all of Apple's SF Symbols, except the marks Apple keeps for its own products. The ones a garage needs come first.",

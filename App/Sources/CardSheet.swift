@@ -115,7 +115,7 @@ struct MentionSheet: View {
                 LookButton(look: Binding(get: { own.look(over: usual) }, set: { own = OwnLook($0, over: usual) }), usual: usual, id: "mention-look")
                 Card {
                     HStack(alignment: .top, spacing: 8) {
-                        IconBadge(symbol: "square.and.pencil", colour: Theme.hue(Paint.magenta), size: 32)
+                        IconBadge(symbol: "square.and.pencil", colour: Theme.hue(Paint.oceanBlue), size: 32)
                         TextField("Like: noise from the front left", text: $text, axis: .vertical).lineLimit(2...6).macField()
                             .focused($typing).accessibilityIdentifier("mention-text")
                     }

@@ -5,7 +5,7 @@ import Foundation
 // 0.1 and 0.2 have words and signs only; pictures of the real screens follow (they are paused for every app until 31 Dec 2026).
 
 public enum Guide {
-    public static let appVersion = "0.3"
+    public static let appVersion = "0.4"
 
     /// One mark or colour with its meaning in a few plain words.
     public struct Sign: Sendable, Equatable, Identifiable {
@@ -31,18 +31,18 @@ public enum Guide {
     /// The colours of the parts (day). The app's Theme uses the same values.
     public enum Hex {
         /// Due next.
-        public static let due = "C2703D"
+        public static let due = Paint.hex(Paint.copper)
         /// "Soon", and nothing else.
-        public static let soon = "F59E0B"
-        public static let cost = "1F9D55"
-        public static let tyres = "8B5E34"
-        public static let papers = "4F46E5"
-        public static let reminders = "EC4899"
-        public static let storage = "0EA5E9"
-        public static let workshops = "0EA5E9"
-        public static let mentions = "F97316"
-        public static let copy = "7C3AED"
-        public static let visits = "C026D3"
+        public static let soon = Paint.hex(Paint.amber)
+        public static let cost = Paint.hex(Paint.green)
+        public static let tyres = Paint.hex(Paint.brown)
+        public static let papers = Paint.hex(Paint.royalBlue)
+        public static let reminders = Paint.hex(Paint.gold)
+        public static let storage = Paint.hex(Paint.lightBlue)
+        public static let workshops = Paint.hex(Paint.lightBlue)
+        public static let mentions = Paint.hex(Paint.orange)
+        public static let copy = Paint.hex(Paint.steelBlue)
+        public static let visits = Paint.hex(Paint.oceanBlue)
         /// Late, and alarms.
         public static let alarm = "D92D20"
     }
@@ -54,8 +54,8 @@ public enum Guide {
             "\"Add a visit\" writes down something that was done, with its cost.",
             "\"Cost per year\" shows every year as a bar, \"Workshops\" the places with their phone numbers.",
         ]),
-        Part(id: "look", title: "Icon and colour", symbol: "paintpalette.fill", hex: Paint.hex(Paint.pink), lines: [
-            "\"Icon and colour\" on top of a form opens all icons and 28 colours.",
+        Part(id: "look", title: "Icon and colour", symbol: "paintpalette.fill", hex: Paint.hex(Paint.gold), lines: [
+            "\"Icon and colour\" on top of a form opens all icons and 40 car paints; only a vehicle can be red.",
             "Search with everyday words, such as tyre, camper or money.",
             "\"Usual\" puts back the usual icon and colour.",
             "In the vehicle card, tap a line's icon to change it.",
@@ -80,7 +80,7 @@ public enum Guide {
             "A workshop typed in a visit joins the list by itself.",
             "Tap a workshop to change it.",
         ]),
-        Part(id: "card", title: "Card and things to mention", symbol: "list.bullet.rectangle.fill", hex: Vehicle.colours[1], lines: [
+        Part(id: "card", title: "Card and things to mention", symbol: "list.bullet.rectangle.fill", hex: Paint.hex(Paint.steelBlue), lines: [
             "The vehicle card keeps tyre size, pressures, oil and more at hand; add lines of your own.",
             "\"To mention at the next visit\" is a short list per vehicle.",
             "The list shows in the vehicle's next visit; tick what you mentioned.",
@@ -116,10 +116,10 @@ public enum Guide {
     ]
 
     public static let signs: [Sign] = [
-        Sign(id: "late", symbol: "exclamationmark.circle.fill", hex: Hex.alarm, name: "Red", meaning: "Late: the date has passed, or the km mark is reached."),
+        Sign(id: "late", symbol: "exclamationmark.circle.fill", hex: Hex.alarm, name: "Red behind a date", meaning: "Late: the date has passed, or the km mark is reached."),
         Sign(id: "soon", symbol: "clock.fill", hex: Hex.soon, name: "Amber behind a date", meaning: "Soon: 30 days or less to go, or 1 500 km or less."),
         Sign(id: "done", symbol: "checkmark", hex: Vehicle.colours[0], name: "Tick", meaning: "Done: write the visit and set the next date."),
-        Sign(id: "vehicle", symbol: "car.fill", hex: Vehicle.colours[0], name: "Other colours", meaning: "They only tell things apart; you can choose them."),
+        Sign(id: "vehicle", symbol: "car.fill", hex: Vehicle.colours[0], name: "Other colours", meaning: "They only tell things apart; a red vehicle is just red."),
         Sign(id: "service", symbol: CostKind.service.symbol, hex: CostKind.service.hex, name: "Wrench and screwdriver", meaning: "Service."),
         Sign(id: "repair", symbol: CostKind.repair.symbol, hex: CostKind.repair.hex, name: "Hammer", meaning: "A repair."),
         Sign(id: "tyres", symbol: CostKind.tyres.symbol, hex: CostKind.tyres.hex, name: "Tyre", meaning: "Tyres."),
@@ -136,12 +136,12 @@ public enum Guide {
         Sign(id: "call", symbol: "phone.fill", hex: Hex.cost, name: "Phone", meaning: "Call the workshop."),
         Sign(id: "mention", symbol: "text.bubble.fill", hex: Hex.mentions, name: "Speech bubble", meaning: "Something to mention at the next visit."),
         Sign(id: "mentioned", symbol: "checkmark.circle.fill", hex: Hex.mentions, name: "Tick in a circle", meaning: "Mentioned at this visit; it leaves the list when you save."),
-        Sign(id: "card", symbol: "list.bullet.rectangle.fill", hex: Vehicle.colours[1], name: "List on a card", meaning: "The vehicle card."),
+        Sign(id: "card", symbol: "list.bullet.rectangle.fill", hex: Paint.hex(Paint.steelBlue), name: "List on a card", meaning: "The vehicle card."),
         Sign(id: "eye", symbol: "eye.fill", hex: Hex.copy, name: "Eye", meaning: "A copy to read: it shows a garage but cannot change it."),
         Sign(id: "cost", symbol: "chart.bar.fill", hex: Hex.cost, name: "Bars", meaning: "Cost per year."),
         Sign(id: "bell", symbol: "bell.fill", hex: Hex.reminders, name: "Bell", meaning: "Notices and calendar entries."),
         Sign(id: "cloud", symbol: "icloud.fill", hex: Hex.storage, name: "Cloud", meaning: "A line about iCloud and saving."),
-        Sign(id: "chosen", symbol: "circle.inset.filled", hex: Vehicle.colours[1], name: "Dot in a ring", meaning: "The colour chosen now."),
+        Sign(id: "chosen", symbol: "circle.inset.filled", hex: Paint.hex(Paint.steelBlue), name: "Dot in a ring", meaning: "The colour chosen now."),
         Sign(id: "alarm", symbol: "exclamationmark.triangle.fill", hex: Hex.alarm, name: "Red triangle", meaning: "Something could not be saved or read."),
     ]
 }

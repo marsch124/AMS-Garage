@@ -131,7 +131,7 @@ public enum Garage {
     public static func newVehicle(name: String, kind: VehicleKind, in data: GarageData, now: Date = .stamp) -> (vehicle: Vehicle, items: [Item]) {
         let live = data.liveVehicles
         let used = Set(live.map { (($0.colour % Vehicle.colours.count) + Vehicle.colours.count) % Vehicle.colours.count })
-        let colour = (0..<Vehicle.colours.count).first { !used.contains($0) && $0 != Paint.amber } ?? live.count
+        let colour = Paint.firstPaints.first { !used.contains($0) } ?? Paint.firstPaints[live.count % Paint.firstPaints.count]
         let v = Vehicle(name: name, kind: kind, colour: colour, order: (live.map(\.order).max() ?? -1) + 1, now: now)
         return (v, ItemKind.usual(for: kind).map { Item(vehicleID: v.id, kind: $0, now: now) })
     }

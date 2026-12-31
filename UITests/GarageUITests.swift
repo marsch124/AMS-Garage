@@ -204,14 +204,22 @@ final class GarageUITests: XCTestCase {
             ("05-icons", day + car + ["-sheet", "item", "-look-open", "yes"], "look-icon-car.fill"), ("06-icons-night", night + car + ["-sheet", "item", "-look-open", "yes"], "look-icon-car.fill"),
             ("07-costs", day + ["-open", "costs"], "costs-chart"), ("08-workshops", day + ["-open", "workshops"], "workshops-add"),
             ("09-tyres", night + ["-open", "tyres"], "tyres-add"), ("10-item", day + car + ["-sheet", "item"], "item-look"),
-            ("11-vehicle-form", day + ["-sheet", "vehicle"], "vehicle-look"), ("12-settings", day + ["-open", "settings"], "settings-guide"),
+            ("11-vehicle-form", day + ["-sheet", "vehicle"], "vehicle-look"), ("14-vehicle-form-night", night + ["-sheet", "vehicle"], "vehicle-look"), ("15-home-night", night, "home-add-visit"),
+            ("16-white-red", day + ["-paints", "28,32"], "home-add-visit"), ("17-black-white-night", night + ["-paints", "30,28"], "home-add-visit"),
+            ("18-white-page", day + car + ["-paints", "28"], "due-done-service"), ("19-white-form", day + ["-sheet", "vehicle", "-paints", "28"], "vehicle-look"),
+            ("21-white-chosen", day + car + ["-sheet", "visit", "-paints", "28,1"], "visit-save"), ("22-black-chosen", night + car + ["-sheet", "visit", "-paints", "30,28"], "visit-save"),
+            ("20-new-white", night + ["-sheet", "vehicle", "-paints", "30"], "vehicle-look"),
+            ("12-settings", day + ["-open", "settings"], "settings-guide"),
         ]
-        for (name, args, id) in pages {
+        // `PICTURES_PART=0/2` and `1/2`: two simulators share the pages and are done in half the time.
+        let part = (ProcessInfo.processInfo.environment["PICTURES_PART"] ?? "0/1").split(separator: "/").compactMap { Int($0) }
+        for (n, (name, args, id)) in pages.enumerated() where n % part[1] == part[0] {
             let app = launch(args)
             XCTAssertTrue(el(app, id).waitForExistence(timeout: 30), name)
             Thread.sleep(forTimeInterval: 1)
             try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder + "/" + name + ".png"))
         }
+        guard part[0] == 0 else { return }
         let v = launch(day + car)
         XCTAssertTrue(el(v, "vehicle-screen").waitForExistence(timeout: 30))
         v.swipeUp(); Thread.sleep(forTimeInterval: 1)

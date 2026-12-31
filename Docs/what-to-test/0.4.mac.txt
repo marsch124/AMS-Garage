@@ -1,0 +1,3 @@
+AMS Garage 0.4 on the Mac: real car colours.
+- Open a vehicle, Edit, pick its colour and Save. Escape cancels.
+- Look at the first screen by day and by night.

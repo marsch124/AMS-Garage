@@ -12,7 +12,7 @@ struct HomeScreen: View {
 
     var body: some View {
         let vehicles = store.data.liveVehicles
-        Page(maxWidth: 900, tint: Theme.hue(Paint.sky)) {
+        Page(maxWidth: 900, tint: Theme.hue(Paint.lightBlue)) {
             if let sent = store.reading {
                 Card(wash: Theme.copy) {
                     HStack(spacing: 8) {
@@ -125,7 +125,7 @@ struct HomeScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.wash(colour, scheme)).background(Theme.cardBack)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous)).paintEdge(colour)
             .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
         }
         .buttonStyle(.plain)

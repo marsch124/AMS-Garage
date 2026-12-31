@@ -105,7 +105,7 @@ struct WorkshopSheet: View {
                         FieldRow(title: "Phone", symbol: "phone.fill", colour: Theme.cost) {
                             TextField("—", text: $phone).multilineTextAlignment(.trailing).phonePad().macField().accessibilityIdentifier("workshop-phone")
                         }
-                        FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.violet)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("workshop-note") }
+                        FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.steelBlue)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("workshop-note") }
                     }
                 }
                 if let problem {

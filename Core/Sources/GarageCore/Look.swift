@@ -2,28 +2,44 @@ import Foundation
 
 // The icon and the colour of a thing: his own choice when he made one, else one found from what the thing is.
 
-/// The paint box. A record keeps the NUMBER of a colour: never change the order, only add at the end.
-/// No red and no coral (they mean late and alarms) and no teal.
+/// The paint box: colours cars are really painted in (0.4). A record keeps the NUMBER of a colour: never change the
+/// order, only add at the end. The first 28 numbers were other colours in 0.3 (violet, pink, lime …); a record that has
+/// one now shows the paint in its place. No teal, no violet, no pink. The reds are for vehicles only: elsewhere red is late.
 public enum Paint {
     public struct Pot: Sendable, Equatable { public let name: String; public let hex: String }
     public static let pots: [Pot] = [
-        Pot(name: "Blue", hex: "2563EB"), Pot(name: "Violet", hex: "7C3AED"), Pot(name: "Plum", hex: "BF2E9C"), Pot(name: "Brown", hex: "8B5E34"),
-        Pot(name: "Indigo", hex: "4F46E5"), Pot(name: "Slate", hex: "5B6B7F"), Pot(name: "Green", hex: "1F9D55"), Pot(name: "Amber", hex: "F59E0B"),
-        Pot(name: "Orange", hex: "F97316"), Pot(name: "Yellow", hex: "FACC15"), Pot(name: "Lime", hex: "84CC16"), Pot(name: "Sky", hex: "0EA5E9"),
-        Pot(name: "Pink", hex: "EC4899"), Pot(name: "Magenta", hex: "C026D3"), Pot(name: "Lavender", hex: "A78BFA"), Pot(name: "Navy", hex: "1E3A8A"),
-        Pot(name: "Forest", hex: "166534"), Pot(name: "Olive", hex: "6B7A1E"), Pot(name: "Gold", hex: "B7860B"), Pot(name: "Caramel", hex: "C2703D"),
-        Pot(name: "Grape", hex: "6B21A8"), Pot(name: "Cornflower", hex: "60A5FA"), Pot(name: "Peach", hex: "FDBA74"), Pot(name: "Light green", hex: "4ADE80"),
-        Pot(name: "Chocolate", hex: "5C3A21"), Pot(name: "Light pink", hex: "F9A8D4"), Pot(name: "Graphite", hex: "374151"), Pot(name: "Periwinkle", hex: "818CF8"),
+        Pot(name: "Blue", hex: "1D4F91"), Pot(name: "Silver", hex: "B4B8BB"), Pot(name: "Bronze", hex: "7A6248"), Pot(name: "Brown", hex: "6B4630"),
+        Pot(name: "Royal blue", hex: "2B3F86"), Pot(name: "Blue grey", hex: "5C6B78"), Pot(name: "Green", hex: "2F6B4A"), Pot(name: "Amber", hex: "F59E0B"),
+        Pot(name: "Orange", hex: "E56A17"), Pot(name: "Yellow", hex: "F2C230"), Pot(name: "Sage green", hex: "8A9A7B"), Pot(name: "Light blue", hex: "7FA6C9"),
+        Pot(name: "Champagne", hex: "D3C3A3"), Pot(name: "Ocean blue", hex: "2A66AE"), Pot(name: "Light grey", hex: "9DA3A8"), Pot(name: "Dark blue", hex: "1B2A49"),
+        Pot(name: "Racing green", hex: "14402B"), Pot(name: "Olive green", hex: "5B5F3A"), Pot(name: "Gold", hex: "A88B4C"), Pot(name: "Copper", hex: "A5592A"),
+        Pot(name: "Graphite", hex: "474A50"), Pot(name: "Ice blue", hex: "A9C0D3"), Pot(name: "Beige", hex: "D0B084"), Pot(name: "Pale green", hex: "B4C0A4"),
+        Pot(name: "Dark brown", hex: "3F2E27"), Pot(name: "Ivory", hex: "E6DAC0"), Pot(name: "Anthracite", hex: "373F43"), Pot(name: "Steel blue", hex: "4A6583"),
+        Pot(name: "White", hex: "F7F8F6"), Pot(name: "Pearl white", hex: "ECE9E0"), Pot(name: "Black", hex: "131516"), Pot(name: "Cement grey", hex: "82898E"),
+        Pot(name: "Red", hex: "AB2524"), Pot(name: "Dark red", hex: "8D1D2C"), Pot(name: "Sand", hex: "B7A58B"), Pot(name: "Stone grey", hex: "8C857B"),
+        Pot(name: "Midnight blue", hex: "14202E"), Pot(name: "Dark grey", hex: "5A5F63"), Pot(name: "Burgundy", hex: "5E2028"), Pot(name: "Bright red", hex: "C4161C"),
     ]
-    public static let blue = 0, violet = 1, plum = 2, brown = 3, indigo = 4, slate = 5, green = 6, amber = 7, orange = 8, yellow = 9, lime = 10, sky = 11,
-                      pink = 12, magenta = 13, lavender = 14, navy = 15, forest = 16, olive = 17, gold = 18, caramel = 19, grape = 20, cornflower = 21,
-                      peach = 22, lightGreen = 23, chocolate = 24, lightPink = 25, graphite = 26, periwinkle = 27
-    /// Any number gives a pot (a newer version may have more of them).
+    public static let blue = 0, silver = 1, bronze = 2, brown = 3, royalBlue = 4, blueGrey = 5, green = 6, amber = 7,
+                      orange = 8, yellow = 9, sageGreen = 10, lightBlue = 11, champagne = 12, oceanBlue = 13, lightGrey = 14, darkBlue = 15,
+                      racingGreen = 16, oliveGreen = 17, gold = 18, copper = 19, graphite = 20, iceBlue = 21, beige = 22, paleGreen = 23,
+                      darkBrown = 24, ivory = 25, anthracite = 26, steelBlue = 27, white = 28, pearlWhite = 29, black = 30, cementGrey = 31,
+                      red = 32, darkRed = 33, sand = 34, stoneGrey = 35, midnightBlue = 36, darkGrey = 37, burgundy = 38, brightRed = 39
+    /// As they stand in the chooser, by family: white and silver, grey and black, blue, green, red, yellow and brown.
+    public static let shelf = [white, pearlWhite, ivory, silver, lightGrey, cementGrey, stoneGrey, darkGrey,
+                               blueGrey, graphite, anthracite, black, midnightBlue, darkBlue, royalBlue, blue,
+                               oceanBlue, steelBlue, lightBlue, iceBlue, paleGreen, sageGreen, oliveGreen, green,
+                               racingGreen, brightRed, red, darkRed, burgundy, orange, amber, yellow,
+                               champagne, beige, sand, gold, bronze, copper, brown, darkBrown]
+    /// Only a vehicle can be red.
+    public static let reds: Set<Int> = [red, darkRed, brightRed, burgundy]
+    public static let shelfForThings = shelf.filter { !reds.contains($0) }
+    /// What a new vehicle starts with, one after the other (numbers 0.3 knows too).
+    static let firstPaints = [blue, silver, anthracite, racingGreen, brown, beige, oceanBlue, graphite]
     public static func index(_ i: Int) -> Int { ((i % pots.count) + pots.count) % pots.count }
     public static func hex(_ i: Int) -> String { pots[index(i)].hex }
     /// A steady colour for a name or an id, so a list of like things is not all one colour.
     public static func spread(_ key: String) -> Int {
-        let round = [sky, orange, green, magenta, cornflower, violet, blue, lime, pink, indigo, gold, grape]
+        let round = [lightBlue, orange, green, oceanBlue, iceBlue, steelBlue, blue, sageGreen, gold, copper, graphite, bronze]
         let sum = key.lowercased().unicodeScalars.reduce(7) { ($0 * 31 + Int($1.value)) % 100_003 }
         return round[sum % round.count]
     }
@@ -44,24 +60,24 @@ public struct Look: Equatable, Sendable {
     }
     private static let facts: [([String], Look)] = [
         (["pressure front"], Look("gauge.with.dots.needle.50percent", Paint.orange)),
-        (["pressure"], Look("gauge.with.dots.needle.67percent", Paint.magenta)),
+        (["pressure"], Look("gauge.with.dots.needle.67percent", Paint.oceanBlue)),
         (["tyre", "tire", "wheel", "rim"], Look("tire", Paint.brown)),
         (["oil"], Look("oilcan.fill", Paint.gold)),
-        (["wiper"], Look("windshield.front.and.wiper", Paint.sky)),
+        (["wiper"], Look("windshield.front.and.wiper", Paint.lightBlue)),
         (["bulb", "lamp", "light", "headl"], Look("lightbulb.fill", Paint.yellow)),
         (["fuel", "petrol", "diesel", "adblue"], Look("fuelpump.fill", Paint.green)),
-        (["first in", "year", "date", "bought"], Look("calendar", Paint.pink)),
-        (["chassis", "vin", "number", "code"], Look("number", Paint.indigo)),
-        (["height"], Look("arrow.up.and.down", Paint.violet)),
+        (["first in", "year", "date", "bought"], Look("calendar", Paint.gold)),
+        (["chassis", "vin", "number", "code"], Look("number", Paint.royalBlue)),
+        (["height"], Look("arrow.up.and.down", Paint.steelBlue)),
         (["length", "width"], Look("arrow.left.and.right", Paint.blue)),
-        (["weight", "load"], Look("scalemass.fill", Paint.olive)),
+        (["weight", "load"], Look("scalemass.fill", Paint.oliveGreen)),
         (["gas", "bottle"], Look("flame.fill", Paint.orange)),
-        (["key"], Look("key.fill", Paint.caramel)),
-        (["battery"], Look("minus.plus.batteryblock.fill", Paint.lime)),
-        (["coolant", "water", "fluid", "washer"], Look("drop.fill", Paint.cornflower)),
-        (["insurance"], Look("umbrella.fill", Paint.plum)),
-        (["engine", "motor"], Look("engine.combustion.fill", Paint.graphite)),
-        (["paint", "colour", "color"], Look("paintpalette.fill", Paint.pink)),
+        (["key"], Look("key.fill", Paint.copper)),
+        (["battery"], Look("minus.plus.batteryblock.fill", Paint.sageGreen)),
+        (["coolant", "water", "fluid", "washer"], Look("drop.fill", Paint.iceBlue)),
+        (["insurance"], Look("umbrella.fill", Paint.sageGreen)),
+        (["engine", "motor"], Look("engine.combustion.fill", Paint.anthracite)),
+        (["paint", "colour", "color"], Look("paintpalette.fill", Paint.gold)),
     ]
 }
 
@@ -102,14 +118,14 @@ public extension CostKind {
     var look: Look {
         let hue = switch self {
         case .service: Paint.blue
-        case .repair: Paint.violet
+        case .repair: Paint.graphite
         case .tyres: Paint.brown
         case .inspection: Paint.green
-        case .insurance: Paint.plum
+        case .insurance: Paint.sageGreen
         case .tax: Paint.gold
         case .gas: Paint.orange
-        case .damp: Paint.sky
-        case .other: Paint.pink
+        case .damp: Paint.lightBlue
+        case .other: Paint.sand
         }
         return Look(symbol, hue)
     }
@@ -117,10 +133,10 @@ public extension CostKind {
     var hex: String { look.hex }
 }
 public extension ItemKind {
-    var look: Look { Look(symbol, self == .winterTyres ? Paint.cornflower : self == .summerTyres ? Paint.yellow : cost.look.hue) }
+    var look: Look { Look(symbol, self == .winterTyres ? Paint.iceBlue : self == .summerTyres ? Paint.yellow : cost.look.hue) }
 }
 public extension TyreSeason {
-    var look: Look { Look(symbol, self == .winter ? Paint.cornflower : self == .summer ? Paint.yellow : Paint.lime) }
+    var look: Look { Look(symbol, self == .winter ? Paint.iceBlue : self == .summer ? Paint.yellow : Paint.sageGreen) }
 }
 
 extension Vehicle: Looked {

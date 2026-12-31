@@ -1,0 +1,4 @@
+AMS Garage 0.4: real car colours.
+- Tap a vehicle, Edit, and pick its colour: white, silver, greys, black, blues, greens, reds, beige and more. The name of the colour shows on the form.
+- A vehicle that was violet is silver now; choose the right one, then Save.
+- Look at the first screen by day and by night.

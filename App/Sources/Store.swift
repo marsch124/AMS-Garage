@@ -89,6 +89,12 @@ final class Store: ObservableObject {
     /// Looking has gone on long enough to say so (a start normally knows within a moment).
     @Published private var lookingLong = false
 
+    /// The sample; `-paints 28,32` gives its vehicles those colours, for pictures.
+    nonisolated static var demoData: GarageData {
+        var d = GarageData.sample()
+        for (i, n) in (LaunchArg.value("-paints") ?? "").split(separator: ",").compactMap({ Int($0) }).enumerated() where i < d.vehicles.count { d.vehicles[i].colour = n }
+        return d
+    }
     /// Launch argument `-demo`: invented sample data in a fresh temporary folder, never iCloud.
     nonisolated static var isDemo: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
     /// Launch argument `-uiTesting`: empty data in a fresh temporary folder, never iCloud.
@@ -185,7 +191,7 @@ final class Store: ObservableObject {
         if let own { data = GarageData.merged(data, own) }
         // No first-start seed: a real first start is EMPTY. Only `-demo` fills the (temporary) data with the sample.
         // `-empty` shows the very first start.
-        if Store.isDemo { data = args.contains("-empty") ? GarageData() : GarageData.sample(now: Date()) }
+        if Store.isDemo { data = args.contains("-empty") ? GarageData() : Store.demoData }
         if isTestRun && args.contains("-needsUpdate") { data.format = GarageData.currentFormat + 1 }
         // A copy to read is shown only on a device that has no garage of its own.
         if !isTestRun, data.liveVehicles.isEmpty, let raw = try? Data(contentsOf: readingURL),
@@ -311,6 +317,8 @@ final class Store: ObservableObject {
                 }
             } else if r.listKnown || Date().timeIntervalSince(startedLooking) > 45 {
                 // This device HOLDS records and iCloud lists no file: writing them cannot destroy anything.
+                // Not listed yet after 45 seconds: the write waits until iCloud has said what exists (see Disk.write).
+                if !r.listKnown { startedEmpty = true }
                 sharedLoaded = true; setState(.ready)
                 scheduleSave()
             } else {

@@ -47,15 +47,26 @@ final class InvoiceTests: XCTestCase {
         XCTAssertEqual(OwnLook(hue: 3).keeping(OwnLook(icon: "star"), unlessChangedFrom: OwnLook()), OwnLook(icon: "star", hue: 3))
         f.setLook(f.usualLook); XCTAssertFalse(f.hasOwnLook)
         // Only the icon chosen: the colour stays the usual one, whatever that becomes.
-        XCTAssertEqual(OwnLook(Look("star", Paint.sky), over: Look("tire", Paint.sky)), OwnLook(icon: "star"))
+        XCTAssertEqual(OwnLook(Look("star", Paint.lightBlue), over: Look("tire", Paint.lightBlue)), OwnLook(icon: "star"))
         // A vehicle colour 0.2 does not know keeps 0.2 from writing; the first six do not.
         XCTAssertEqual(GarageData(vehicles: [Vehicle(name: "A", colour: 5)]).neededFormat, 1); XCTAssertEqual(GarageData(vehicles: [Vehicle(name: "A", colour: 9)]).neededFormat, 3)
-        var i = Item(vehicleID: "v", kind: .service); i.setLook(Look("bolt.car.fill", Paint.lime))
+        var i = Item(vehicleID: "v", kind: .service); i.setLook(Look("bolt.car.fill", Paint.sageGreen))
         var d = GarageData(vehicles: [Vehicle(id: "v", name: "Estate", colour: 9)], items: [i])
         XCTAssertEqual(d.neededFormat, 3)
         let back = try JSONDecoder.app.decode(GarageData.self, from: JSONEncoder.app.encode(d))
-        XCTAssertEqual(back.items[0].look, Look("bolt.car.fill", Paint.lime)); XCTAssertEqual(back.vehicles[0].look.hue, 9); XCTAssertEqual(back.format, 3)
+        XCTAssertEqual(back.items[0].look, Look("bolt.car.fill", Paint.sageGreen)); XCTAssertEqual(back.vehicles[0].look.hue, 9); XCTAssertEqual(back.format, 3)
         d.items[0].setLook(OwnLook()); XCTAssertEqual(d.neededFormat, 3); d.vehicles[0].colour = 2; XCTAssertEqual(d.neededFormat, 1)
+    }
+
+    /// 0.4: every paint stands once in the chooser, only a vehicle can be red, and no colour the app picks by itself is red.
+    func testThePaintsAreCarColoursAndOnlyAVehicleIsRed() {
+        XCTAssertEqual(Paint.shelf.sorted(), Array(Paint.pots.indices)); XCTAssertEqual(Set(Paint.pots.map(\.hex)).count, 40)
+        XCTAssertEqual(Paint.shelfForThings.count, 36); XCTAssertTrue(Paint.reds.isDisjoint(with: Paint.shelfForThings))
+        XCTAssertEqual([Paint.white, Paint.blue, Paint.amber, Paint.red].map { Paint.pots[$0].name }, ["White", "Blue", "Amber", "Red"])
+        for k in CostKind.allCases { XCTAssertFalse(Paint.reds.contains(k.look.hue)) }; XCTAssertFalse(Paint.reds.contains(Look.fact("Insurance").hue))
+        for i in 0..<200 { XCTAssertFalse(Paint.reds.contains(Paint.spread("thing \(i)"))) }
+        var d = GarageData()
+        for i in 0..<20 { let v = Garage.newVehicle(name: "\(i)", kind: .car, in: d).vehicle; XCTAssertTrue((0..<28).contains(v.colour) && v.colour != Paint.amber); d.vehicles.append(v) }
     }
 
     func testEverydayWordsFindASymbol() {

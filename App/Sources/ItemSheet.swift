@@ -73,7 +73,7 @@ struct ItemSheet: View {
                 }
                 Card(wash: colour) {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.pink)) { Toggle("It has a date", isOn: $hasDate).font(.body.weight(.semibold)).accessibilityIdentifier("item-has-date") }
+                        FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.gold)) { Toggle("It has a date", isOn: $hasDate).font(.body.weight(.semibold)).accessibilityIdentifier("item-has-date") }
                         if hasDate {
                             FieldRow(title: "", symbol: "calendar.badge.clock", colour: Theme.due) { DatePicker(kind.endsItsMonth ? "Due by" : "Due on", selection: $due, displayedComponents: .date).accessibilityIdentifier("item-due") }
                         } else {
@@ -83,7 +83,7 @@ struct ItemSheet: View {
                 }
                 Card {
                     VStack(alignment: .leading, spacing: 4) {
-                        FieldRow(title: "", symbol: "repeat", colour: Theme.hue(Paint.violet)) { Stepper(value: $months, in: Item.months) {
+                        FieldRow(title: "", symbol: "repeat", colour: Theme.hue(Paint.steelBlue)) { Stepper(value: $months, in: Item.months) {
                             Text("Every \(count(months, "month"))").font(.body.weight(.semibold)).accessibilityIdentifier("item-months")
                         }
                         .accessibilityIdentifier("item-months-stepper") }
@@ -95,7 +95,7 @@ struct ItemSheet: View {
                         VStack(alignment: .leading, spacing: Theme.gap) {
                             FieldRow(title: "", symbol: "road.lanes", colour: Theme.hue(Paint.green)) { Toggle("Also by km", isOn: $byKm).font(.body.weight(.semibold)).accessibilityIdentifier("item-by-km") }
                             if byKm {
-                                FieldRow(title: "Every … km", symbol: "arrow.triangle.2.circlepath", colour: Theme.hue(Paint.indigo)) {
+                                FieldRow(title: "Every … km", symbol: "arrow.triangle.2.circlepath", colour: Theme.hue(Paint.royalBlue)) {
                                     TextField("30 000", text: $everyKm).multilineTextAlignment(.trailing).numberPad().macField().accessibilityIdentifier("item-every-km")
                                 }
                                 FieldRow(title: "Due at … km", symbol: "flag.checkered", colour: Theme.hue(Paint.gold)) {
@@ -106,7 +106,7 @@ struct ItemSheet: View {
                         }
                     }
                 }
-                Card { FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.lime)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("item-note") } }
+                Card { FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.sageGreen)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("item-note") } }
                 if let problem {
                     Text(problem).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warn).padding(.leading, 4)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("item-problem")

@@ -65,13 +65,13 @@ struct PapersEditor: View {
                 #if os(iOS)
                 if VNDocumentCameraViewController.isSupported {
                     Button { scanning = true } label: { Label("Scan", systemImage: "doc.viewfinder") }
-                        .buttonStyle(FullButtonStyle(colour: Theme.hue(Paint.violet))).accessibilityIdentifier("paper-scan")
+                        .buttonStyle(FullButtonStyle(colour: Theme.hue(Paint.steelBlue))).accessibilityIdentifier("paper-scan")
                 }
                 #endif
                 PhotosPicker(selection: $picked, matching: .images) { Label("Photo", systemImage: "photo") }
-                    .buttonStyle(FullButtonStyle(colour: Theme.hue(Paint.pink))).accessibilityIdentifier("paper-photo")
+                    .buttonStyle(FullButtonStyle(colour: Theme.hue(Paint.gold))).accessibilityIdentifier("paper-photo")
                 Button { importing = true } label: { Label("File", systemImage: "folder") }
-                    .buttonStyle(FullButtonStyle(colour: Theme.hue(Paint.caramel))).accessibilityIdentifier("paper-file")
+                    .buttonStyle(FullButtonStyle(colour: Theme.hue(Paint.copper))).accessibilityIdentifier("paper-file")
             }
             .disabled(busy)
             if busy { Text(onRead == nil ? "Keeping the paper …" : "Keeping and reading the paper …").font(.footnote).foregroundStyle(.secondary) }

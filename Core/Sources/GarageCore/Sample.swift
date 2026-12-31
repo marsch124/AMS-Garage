@@ -11,7 +11,7 @@ public extension GarageData {
             Fact(id: "fact-3", label: "Tyre pressure rear", value: "2.7 bar"), Fact(id: "fact-4", label: "Engine oil", value: "0W-20, 5.6 litres"),
             Fact(id: "fact-5", label: "Wiper blades", value: "650 mm and 500 mm"),
         ], now: t)
-        let van = Vehicle(id: "vehicle-van", name: "Camper", kind: .motorhome, colour: 1, plate: "XYZ 789", order: 1, now: t)
+        let van = Vehicle(id: "vehicle-van", name: "Camper", kind: .motorhome, colour: Paint.silver, plate: "XYZ 789", order: 1, now: t)
         func item(_ v: Vehicle, _ k: ItemKind, _ due: Int?, km: Int? = nil, everyKm: Int? = nil) -> Item {
             Item(id: "item-\(v.id)-\(k.rawValue)", vehicleID: v.id, kind: k, dueDay: due.map(day), dueKm: km, everyKm: everyKm, now: t)
         }

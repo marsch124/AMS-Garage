@@ -32,7 +32,7 @@ struct VehicleSheet: View {
     var body: some View {
         NavigationStack {
             Page(tint: tint) {
-                LookButton(look: look, usual: Look(kind.symbol, startColour), id: "vehicle-look")
+                LookButton(look: look, usual: Look(kind.symbol, startColour), paints: Paint.shelf, id: "vehicle-look")
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         HStack(spacing: 8) {
@@ -42,7 +42,7 @@ struct VehicleSheet: View {
                         if original == nil {
                             HStack(spacing: Theme.gap) {
                                 ForEach(VehicleKind.allCases) { k in
-                                    ChoiceButton(title: k.title, symbol: k.symbol, chosen: kind == k, colour: k == .car ? Theme.hue(Paint.blue) : Theme.hue(Paint.violet), id: "vehicle-kind-\(k.rawValue)") { kind = k }
+                                    ChoiceButton(title: k.title, symbol: k.symbol, chosen: kind == k, colour: k == .car ? Theme.hue(Paint.blue) : Theme.hue(Paint.steelBlue), id: "vehicle-kind-\(k.rawValue)") { kind = k }
                                 }
                             }
                             Text(kind == .motorhome ? "Starts with service, inspection, tyres, insurance and tax, plus a gas check and a damp check."
@@ -51,26 +51,14 @@ struct VehicleSheet: View {
                         }
                     }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 6)], spacing: 6) {
-                    ForEach(Paint.pots.indices, id: \.self) { i in
-                        let c = Theme.hue(i)
-                        Button { colour = i } label: {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(c).frame(height: 38)
-                                .overlay { if colour == i { Image(systemName: "circle.inset.filled").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.on(c)) } }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Paint.pots[i].name)
-                        .accessibilityAddTraits(colour == i ? .isSelected : [])
-                        .accessibilityIdentifier("vehicle-colour-\(i)")
-                    }
-                }
+                PaintGrid(hue: $colour, paints: Paint.shelf, id: "vehicle-colour")
                 PartHeading(text: "If you want", colour: tint).padding(.top, 4).padding(.leading, 4)
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        FieldRow(title: "Plate", symbol: "number", colour: Theme.hue(Paint.indigo)) {
+                        FieldRow(title: "Plate", symbol: "number", colour: Theme.hue(Paint.royalBlue)) {
                             TextField("—", text: $plate).multilineTextAlignment(.trailing).macField().accessibilityIdentifier("vehicle-plate")
                         }
-                        FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.lime)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("vehicle-note") }
+                        FieldRow(title: "", symbol: "square.and.pencil", colour: Theme.hue(Paint.sageGreen)) { TextField("Note", text: $note, axis: .vertical).lineLimit(1...5).macField().accessibilityIdentifier("vehicle-note") }
                     }
                 }
                 if let problem {
@@ -78,7 +66,7 @@ struct VehicleSheet: View {
                 }
                 if original == nil {
                     Button { save() } label: { Label("Add \(kind == .car ? "the car" : "the motorhome")", systemImage: "plus") }
-                        .buttonStyle(MainButtonStyle(colour: tint)).accessibilityIdentifier("vehicle-save-bottom")
+                        .buttonStyle(MainButtonStyle(colour: Theme.hue(Paint.orange))).accessibilityIdentifier("vehicle-save-bottom")
                 } else {
                     Button { removing = true } label: { Text("Remove this vehicle").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.warn).frame(maxWidth: .infinity, minHeight: 40) }
                         .buttonStyle(.plain).accessibilityIdentifier("vehicle-remove")

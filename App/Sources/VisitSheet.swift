@@ -91,7 +91,7 @@ struct VisitSheet: View {
                             }
                         }
                         field("What was done", text: $what, prompt: item?.title ?? kind.title, id: "visit-what", symbol: "text.alignleft", hue: Paint.orange)
-                        FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.pink)) { DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date).accessibilityIdentifier("visit-day") }
+                        FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.gold)) { DatePicker("Day", selection: $day, in: ...Date(), displayedComponents: .date).accessibilityIdentifier("visit-day") }
                         FieldRow(title: "Cost in kr", symbol: "banknote.fill", colour: Theme.cost) {
                             TextField("0", text: $cost).multilineTextAlignment(.trailing).numberPad(decimal: true).macField().accessibilityIdentifier("visit-cost")
                         }
@@ -118,14 +118,14 @@ struct VisitSheet: View {
                         }
                     }
                 }
-                PartHeading(text: "If you want", colour: Theme.hue(Paint.violet), symbol: "plus.circle.fill").padding(.top, 4).padding(.leading, 4)
+                PartHeading(text: "If you want", colour: Theme.hue(Paint.steelBlue), symbol: "plus.circle.fill").padding(.top, 4).padding(.leading, 4)
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        FieldRow(title: "Km reading", symbol: "road.lanes", colour: Theme.hue(Paint.lime)) {
+                        FieldRow(title: "Km reading", symbol: "road.lanes", colour: Theme.hue(Paint.sageGreen)) {
                             TextField("—", text: $km).multilineTextAlignment(.trailing).numberPad().macField().accessibilityIdentifier("visit-km")
                         }
                         if shops.isEmpty || typingShop {
-                            field("Workshop", text: $workshop, prompt: "Where", id: "visit-workshop", symbol: "wrench.adjustable.fill", hue: Paint.sky)
+                            field("Workshop", text: $workshop, prompt: "Where", id: "visit-workshop", symbol: "wrench.adjustable.fill", hue: Paint.lightBlue)
                         } else {
                             FieldRow(title: "Workshop", symbol: "wrench.adjustable.fill", colour: Theme.workshops) {
                                 Menu {

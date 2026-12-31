@@ -146,15 +146,15 @@ struct TyreSheet: View {
                     VStack(alignment: .leading, spacing: Theme.gap) {
                         field("Make and model", $name, "tyre-name", "textformat", Paint.orange)
                         if season == .winter {
-                            FieldRow(title: "", symbol: "circle.hexagongrid.fill", colour: Theme.hue(Paint.graphite)) { Toggle("Studded", isOn: $studded).accessibilityIdentifier("tyre-studded") }
+                            FieldRow(title: "", symbol: "circle.hexagongrid.fill", colour: Theme.hue(Paint.anthracite)) { Toggle("Studded", isOn: $studded).accessibilityIdentifier("tyre-studded") }
                         }
                     }
                 }
                 Card {
                     VStack(alignment: .leading, spacing: Theme.gap) {
-                        FieldRow(title: "", symbol: "cart.fill", colour: Theme.hue(Paint.pink)) { Toggle("Bought on a known day", isOn: $knowsBought).accessibilityIdentifier("tyre-bought-known") }
+                        FieldRow(title: "", symbol: "cart.fill", colour: Theme.hue(Paint.gold)) { Toggle("Bought on a known day", isOn: $knowsBought).accessibilityIdentifier("tyre-bought-known") }
                         if knowsBought {
-                            FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.magenta)) { DatePicker("Bought", selection: $bought, in: ...Date(), displayedComponents: .date)
+                            FieldRow(title: "", symbol: "calendar", colour: Theme.hue(Paint.oceanBlue)) { DatePicker("Bought", selection: $bought, in: ...Date(), displayedComponents: .date)
                                 .accessibilityIdentifier("tyre-bought") }
                         }
                     }
@@ -179,11 +179,11 @@ struct TyreSheet: View {
                             HStack(spacing: Theme.gap) {
                                 ForEach(TyrePlace.allCases) { p in
                                     ChoiceButton(title: p.title, symbol: p == .home ? "house.fill" : "building.2.fill", chosen: place == p,
-                                                 colour: p == .home ? Theme.hue(Paint.violet) : Theme.hue(Paint.sky), id: "tyre-place-\(p.rawValue)") { place = p }
+                                                 colour: p == .home ? Theme.hue(Paint.steelBlue) : Theme.hue(Paint.lightBlue), id: "tyre-place-\(p.rawValue)") { place = p }
                                 }
                             }
                             if place == .hotel {
-                                field("Tyre hotel", $placeName, "tyre-hotel-name", "building.2.fill", Paint.sky)
+                                field("Tyre hotel", $placeName, "tyre-hotel-name", "building.2.fill", Paint.lightBlue)
                                 field("Cost a year, kr", $cost, "tyre-hotel-cost", "banknote.fill", Paint.green).numberPad(decimal: true)
                                 if costWrong {
                                     Text("Type the cost as a number.").font(.subheadline).foregroundStyle(Theme.warn)

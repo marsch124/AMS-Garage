@@ -29,19 +29,19 @@ enum Theme {
         #endif
     }
     static func hue(_ i: Int) -> Color { Color(hex: Paint.hex(i)) }
-    static let due = hue(Paint.caramel)
+    static let due = hue(Paint.copper)
     /// "Soon", and nothing else.
     static let soon = hue(Paint.amber)
     static let cost = hue(Paint.green)
     static let tyres = hue(Paint.brown)
-    static let papers = hue(Paint.indigo)
-    static let reminders = hue(Paint.pink)
-    static let storage = hue(Paint.sky)
-    static let workshops = hue(Paint.sky)
-    static let visits = hue(Paint.magenta)
+    static let papers = hue(Paint.royalBlue)
+    static let reminders = hue(Paint.gold)
+    static let storage = hue(Paint.lightBlue)
+    static let workshops = hue(Paint.lightBlue)
+    static let visits = hue(Paint.oceanBlue)
     static let mentions = hue(Paint.orange)
-    static let card = hue(Paint.violet)
-    static let copy = hue(Paint.violet)
+    static let card = hue(Paint.steelBlue)
+    static let copy = hue(Paint.steelBlue)
     static let safety = hue(Paint.green)
     /// Late, and alarms.
     static let warn = pair(Guide.Hex.alarm, "FF5A4E")
@@ -54,8 +54,13 @@ enum Theme {
         let r = c.resolve(in: env)
         return 0.2126 * Double(r.linearRed) + 0.7152 * Double(r.linearGreen) + 0.0722 * Double(r.linearBlue)
     }
-    /// Words and marks ON a full colour: white, or nearly black on the light ones (yellow, lime, peach …).
-    static func on(_ c: Color) -> Color { light(c) > 0.26 ? Color(hex: "1C1917") : .white }
+    /// A paint with little colour of its own: white, silver, greys, black and the greyest greens, blues and browns.
+    static func isGrey(_ c: Color) -> Bool {
+        let r = c.resolve(in: EnvironmentValues())
+        return max(r.red, r.green, r.blue) - min(r.red, r.green, r.blue) < 0.13
+    }
+    /// Words and marks ON a full colour: white, or nearly black on the light ones (white, silver, yellow, beige …).
+    static func on(_ c: Color) -> Color { light(c) > 0.21 ? Color(hex: "1C1917") : .white }
     /// Late is red, soon is amber; everything else has no colour of its own.
     static func level(_ l: Due.Level) -> Color? { l == .late ? warn : l == .soon ? soon : nil }
 
@@ -80,17 +85,22 @@ enum Theme {
         #endif
     }
     /// A card washed in a colour: a light tint by day, a deeper one at night.
-    static func wash(_ c: Color, _ scheme: ColorScheme) -> Color { c.opacity(scheme == .dark ? 0.30 : 0.17) }
+    /// White and black paints would leave no wash at all, so those are taken towards grey first.
+    static func wash(_ c: Color, _ scheme: ColorScheme) -> Color {
+        let l = light(c, scheme)
+        if scheme == .dark { return (l < 0.05 ? c.mix(with: .white, by: 0.35) : c).opacity(l > 0.4 ? 0.18 : 0.30) }
+        return (l > 0.6 ? c.mix(with: .black, by: 0.35) : c).opacity(0.17)
+    }
     /// A heading in its part's colour: large and bold, so it may stay nearer the full colour (amber stays amber, not brown).
     static func heading(_ c: Color, _ scheme: ColorScheme) -> Color {
         let l = light(c, scheme)
         if scheme == .dark { return ink(c, scheme) }
-        return c.mix(with: .black, by: l > 0.45 ? 0.3 : l > 0.25 ? 0.2 : l > 0.17 ? 0.12 : 0.05)
+        return c.mix(with: .black, by: l > 0.4 ? 0.48 : l > 0.25 ? 0.2 : l > 0.17 ? 0.12 : 0.05)
     }
     /// Words in a colour on a card: deeper by day and brighter at night, more so for a colour that would be hard to read.
     static func ink(_ c: Color, _ scheme: ColorScheme) -> Color {
         let l = light(c, scheme)
-        if scheme == .dark { return c.mix(with: .white, by: l < 0.08 ? 0.6 : l < 0.25 ? 0.42 : 0.15) }
+        if scheme == .dark { return c.mix(with: .white, by: l < 0.08 ? 0.68 : l < 0.25 ? 0.58 : l < 0.45 ? 0.18 : 0.2) }
         return c.mix(with: .black, by: l > 0.45 ? 0.58 : l > 0.25 ? 0.45 : l > 0.17 ? 0.3 : 0.12)
     }
 }
@@ -100,10 +110,50 @@ private struct PartTint: ViewModifier {
     var colour: Color
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.tint(scheme == .dark || Theme.light(colour) > 0.26 ? Theme.ink(colour, scheme) : colour)
+        // White, grey and black paints would make Save look switched off: those pages have blue buttons.
+        let c = Theme.isGrey(colour) ? Theme.visits : colour
+        content.tint(scheme == .dark || Theme.light(c) > 0.21 ? Theme.ink(c, scheme) : c)
     }
 }
 extension View { func partTint(_ colour: Color) -> some View { modifier(PartTint(colour: colour)) } }
+
+/// A thin line round a paint that would melt into the page: white by day, black at night.
+private struct PaintEdge<S: InsettableShape>: ViewModifier {
+    var colour: Color
+    var shape: S
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let l = Theme.light(colour)
+        content.overlay { if scheme == .dark ? l < 0.06 : l > 0.6 { shape.strokeBorder(Color.primary.opacity(0.28), lineWidth: 1).allowsHitTesting(false) } }
+    }
+}
+extension View {
+    func paintEdge(_ colour: Color, _ radius: CGFloat = Theme.corner) -> some View {
+        modifier(PaintEdge(colour: colour, shape: RoundedRectangle(cornerRadius: radius, style: .continuous)))
+    }
+    func paintEdgeCapsule(_ colour: Color) -> some View { modifier(PaintEdge(colour: colour, shape: Capsule())) }
+}
+
+/// The car paints side by side; the chosen one has a dot in a ring.
+struct PaintGrid: View {
+    @Binding var hue: Int
+    var paints: [Int]
+    var id: String
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 6)], spacing: 6) {
+            ForEach(paints, id: \.self) { i in
+                let c = Theme.hue(i), chosen = Paint.index(hue) == i
+                Button { hue = i } label: {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(c).frame(height: 38).paintEdge(c, 10)
+                        .overlay { if chosen { Image(systemName: "circle.inset.filled").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.on(c)) } }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Paint.pots[i].name).accessibilityAddTraits(chosen ? .isSelected : [])
+                .accessibilityIdentifier("\(id)-\(i)")
+            }
+        }
+    }
+}
 
 /// A large symbol in a full-colour rounded square — the start of every row.
 struct IconBadge: View {
@@ -117,6 +167,7 @@ struct IconBadge: View {
             .foregroundStyle(Theme.on(colour))
             .frame(width: size, height: size)
             .background(colour, in: RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+            .paintEdge(colour, size * 0.26)
             .accessibilityHidden(true)
     }
 }
@@ -130,6 +181,7 @@ struct MainButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.on(colour))
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(colour.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .paintEdge(colour)
             .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
     }
 }
@@ -142,6 +194,7 @@ struct FullButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.on(colour))
             .frame(maxWidth: .infinity, minHeight: 46)
             .background(colour.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            .paintEdge(colour)
             .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
     }
 }
@@ -209,6 +262,8 @@ struct ChoiceButton: View {
             .foregroundStyle(chosen ? Theme.on(colour) : Theme.ink(colour, scheme))
             .frame(maxWidth: .infinity, minHeight: 46)
             .background(chosen ? colour : Theme.wash(colour, scheme), in: RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
+            // A white or black vehicle: its full colour alone would not show which one is chosen.
+            .overlay { if chosen, Theme.isGrey(colour) || Theme.light(colour) > 0.6 { RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).strokeBorder(Color.primary, lineWidth: 2) } }
             .contentShape(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous))
         }
         .buttonStyle(.plain)

@@ -31,7 +31,7 @@ struct GuideView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("guide-part-\(part.id)")
             }
-            PartHeading(text: "Signs in this app", colour: Theme.hue(Paint.violet), symbol: "signpost.right.fill").padding(.top, 6).padding(.leading, 4)
+            PartHeading(text: "Signs in this app", colour: Theme.hue(Paint.steelBlue), symbol: "signpost.right.fill").padding(.top, 6).padding(.leading, 4)
             VStack(spacing: 0) {
                 ForEach(Guide.signs) { sign in
                     HStack(spacing: 10) {

@@ -39,7 +39,7 @@ struct SettingsScreen: View {
     @State private var putAway = false
 
     var body: some View {
-        Page(tint: Theme.hue(Paint.indigo)) {
+        Page(tint: Theme.hue(Paint.royalBlue)) {
           if let sent = store.reading {
             Card(wash: Theme.copy) {
                 HStack(spacing: 8) {
