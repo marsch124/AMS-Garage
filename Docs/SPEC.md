@@ -1,6 +1,6 @@
 # AMS Garage — specification
 
-Version 0.3 (3), 26 December 2026. One app for iPhone, iPad and Mac. Every example in this repository is invented.
+Version 0.4.1 (5), 31 December 2026. One app for iPhone, iPad and Mac. Every example in this repository is invented.
 
 ## 1. What it is for
 The upkeep of the owner's vehicles in one place: what is due next, what was done, what a year cost.
@@ -163,3 +163,8 @@ Two workshop records with the same name (two devices typed it at the same moment
 - (0.2) Reading an invoice is a best guess: handwriting, a crumpled photo or an unusual layout give nothing or a wrong value, which is why nothing is filled in without a tap.
 - (0.2) A copy to read is a snapshot: it does not follow later changes by itself, and its visits cannot be opened (note, km and papers stay with the owner).
 - (0.2) The vehicle card is part of the vehicle record: two devices changing the card and the vehicle's name at the same moment keep the newer change as a whole.
+
+## Its own address (new in 0.4.1, 31 Dec 2026)
+- `amsgarage://` opens the app on iPhone, iPad and Mac (CFBundleURLTypes). AMS Walk Through uses it for its step.
+- The app comes up as it was left: no page is opened or closed, no data changes. Anything unknown after the address is ignored.
+- On the Mac the address comes to the main window; no second window opens.

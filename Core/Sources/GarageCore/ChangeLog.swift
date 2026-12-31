@@ -13,6 +13,10 @@ public struct ChangeEntry: Sendable, Equatable, Identifiable {
 
 public enum ChangeLog {
     public static let entries: [ChangeEntry] = [
+        ChangeEntry(version: "0.4.1", date: "31 Dec 2026", new: [
+            "Garage has its own address, amsgarage://. AMS Walk Through opens it as a step, and a Shortcut can too.",
+            "The app opens just as you left it: no page is closed and nothing you typed is lost.",
+        ], changed: [], fixed: []),
         ChangeEntry(version: "0.4", date: "31 Dec 2026", new: [
             "Real car colours: white, pearl white, ivory, silver, seven greys, black, blues, greens, reds, yellow, orange, beige and browns. 40 in all, sorted by family.",
             "The name of the colour shows on the form, such as Pearl white or Racing green.",

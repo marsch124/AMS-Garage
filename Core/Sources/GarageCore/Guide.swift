@@ -5,7 +5,7 @@ import Foundation
 // 0.1 and 0.2 have words and signs only; pictures of the real screens follow (they are paused for every app until 31 Dec 2026).
 
 public enum Guide {
-    public static let appVersion = "0.4"
+    public static let appVersion = "0.4.1"
 
     /// One mark or colour with its meaning in a few plain words.
     public struct Sign: Sendable, Equatable, Identifiable {

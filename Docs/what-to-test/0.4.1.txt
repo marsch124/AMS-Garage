@@ -1,0 +1,4 @@
+AMS Garage 0.4.1 — its own address (iPhone and iPad)
+
+In AMS Walk Through 0.6.6, open the step "Garage": the app opens as you left it.
+Nothing else has changed; your data is as before.
